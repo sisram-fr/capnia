@@ -1,7 +1,7 @@
 # Capnia — Store listing (English)
 
-## App name
-Capnia
+## App name (store title, max 50 characters)
+Capnia – Freediving & Spearfishing Training
 
 ## Short description (tagline)
 Freediving & spearfishing dry training: CO2/O2 tables, contraction analysis, bradycardia biofeedback and FRC walking apneas.
@@ -44,6 +44,9 @@ Each hold is saved as a lap with custom fields: phase, contraction count, bradyc
 Languages: English, Français, Italiano.
 
 ⚠️ **SAFETY — DRY TRAINING ONLY.** Never practise breath-holding in or near water alone. Breath-hold training can cause loss of consciousness: always train seated or lying down for static holds, on safe ground for walking apneas, and stop at the first warning sign. Capnia is not a medical device and does not replace a qualified instructor or a buddy. Consult a doctor if you have any cardiovascular or respiratory condition.
+
+## What's new (v1.0.1)
+Fixed: the START button did nothing during a session on some watches. START now pauses the session and opens the menu (Resume / Finish / Discard). During a breath-hold, the first press ends the hold.
 
 ## What's new (v1.0.0)
 First release: CO2/O2/Max tables, LAP contraction analysis, bradycardia biofeedback, FRC walking apneas, 3 running sessions, FIT developer fields, EN/FR/IT.

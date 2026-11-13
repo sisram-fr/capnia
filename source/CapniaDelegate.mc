@@ -36,11 +36,12 @@ class CapniaDelegate extends WatchUi.BehaviorDelegate {
         return handled;
     }
 
-    // Repli « behavior » (selon le firmware, le behavior peut précéder onKey) :
-    // anti-doublon si onKey vient déjà de traiter la même pression.
+    // Repli « behavior » (selon le firmware, le behavior peut précéder onKey,
+    // et START n'arrive alors QUE par ici) : anti-doublon si onKey vient déjà
+    // de traiter la même pression. Les taps écran sont filtrés en amont par
+    // onTap (consommés en séance), donc ce qui arrive ici est le bouton START.
     function onSelect() as Boolean {
         if (recentlyHandled()) { return true; }
-        if (_machine.isActive()) { return true; }   // tap écran ignoré en séance
         return handleStart();
     }
 

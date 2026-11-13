@@ -1,7 +1,7 @@
 # Capnia — Fiche store (Français)
 
-## Nom de l'application
-Capnia
+## Nom de l'application (titre store, 50 caractères max)
+Capnia – Entraînement apnée & chasse sous-marine
 
 ## Description courte (accroche)
 Entraînement à sec pour l'apnée et la chasse sous-marine : tables CO2/O2, analyse des contractions, biofeedback de bradycardie et apnées FRC en marchant.
@@ -44,6 +44,9 @@ Chaque apnée est enregistrée comme un tour avec des champs dédiés : phase, n
 Langues : English, Français, Italiano.
 
 ⚠️ **SÉCURITÉ — ENTRAÎNEMENT À SEC UNIQUEMENT.** Ne pratiquez jamais l'apnée seul, ni dans l'eau ni à proximité. L'entraînement en apnée peut provoquer une perte de connaissance : statiques assis ou allongé, apnées en marchant sur un terrain sûr, arrêt au moindre signe d'alerte. Capnia n'est pas un dispositif médical et ne remplace ni un moniteur qualifié ni un binôme. Consultez un médecin en cas de pathologie cardiovasculaire ou respiratoire.
+
+## Nouveautés (v1.0.1)
+Correction : le bouton START ne réagissait pas pendant une séance sur certaines montres. START met maintenant la séance en pause et ouvre le menu (Reprendre / Terminer / Supprimer). Pendant une apnée, le premier appui termine l'apnée.
 
 ## Nouveautés (v1.0.0)
 Première version : tables CO2/O2/Max, analyse des contractions au LAP, biofeedback de bradycardie, apnées FRC en marchant, 3 séances running, champs FIT dédiés, EN/FR/IT.

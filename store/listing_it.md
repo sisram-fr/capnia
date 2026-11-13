@@ -1,7 +1,7 @@
 # Capnia — Scheda store (Italiano)
 
-## Nome dell'app
-Capnia
+## Nome dell'app (titolo store, max 50 caratteri)
+Capnia – Allenamento apnea e pesca subacquea
 
 ## Descrizione breve
 Allenamento a secco per apnea e pesca in apnea: tabelle CO2/O2, analisi delle contrazioni, biofeedback della bradicardia e apnee FRC camminando.
@@ -44,6 +44,9 @@ Ogni apnea viene salvata come giro con campi dedicati: fase, numero di contrazio
 Lingue: English, Français, Italiano.
 
 ⚠️ **SICUREZZA — SOLO ALLENAMENTO A SECCO.** Non praticare mai l'apnea da solo, né in acqua né vicino all'acqua. L'allenamento in apnea può causare perdita di coscienza: statiche da seduti o sdraiati, apnee camminando su terreno sicuro, interrompi al primo segnale di allarme. Capnia non è un dispositivo medico e non sostituisce un istruttore qualificato né un compagno. Consulta un medico in caso di patologie cardiovascolari o respiratorie.
+
+## Novità (v1.0.1)
+Correzione: il tasto START non rispondeva durante una sessione su alcuni orologi. Ora START mette in pausa la sessione e apre il menu (Riprendi / Termina / Elimina). Durante un'apnea, la prima pressione termina l'apnea.
 
 ## Novità (v1.0.0)
 Prima versione: tabelle CO2/O2/Max, analisi delle contrazioni con LAP, biofeedback della bradicardia, apnee FRC camminando, 3 sessioni di corsa, campi FIT dedicati, EN/FR/IT.
