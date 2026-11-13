@@ -1,0 +1,5 @@
+bin/
+.keys/
+*.prg
+*.iq
+build

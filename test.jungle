@@ -1,0 +1,2 @@
+# Tests : monkeyc --unit-test -f "monkey.jungle;test.jungle" ...  (voir tools/run_tests.sh)
+base.sourcePath = source;test

@@ -1,0 +1,4 @@
+# Build captures store : monkeyc -f "monkey.jungle;demo.jungle" ...
+base.sourcePath = source;demo
+base.excludeAnnotations = nodemo;mono
+descentg1.excludeAnnotations = nodemo;color

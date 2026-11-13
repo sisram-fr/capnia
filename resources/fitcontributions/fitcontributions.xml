@@ -1,0 +1,15 @@
+<fitContributions>
+    <!-- RECORD : phase courante, 1 Hz -->
+    <fitField id="0" displayInChart="true" sortOrder="0" precision="0"
+              chartTitle="@Strings.fitPhaseTitle" dataLabel="@Strings.fitPhaseLabel"
+              unitLabel="@Strings.fitPhaseUnit" fillColor="#0055FF"/>
+    <!-- LAP : un lap par bloc d'apnee -->
+    <fitField id="1" displayInActivityLaps="true" sortOrder="1" precision="0"
+              dataLabel="@Strings.fitContrLabel" unitLabel="@Strings.fitContrUnit"/>
+    <fitField id="2" displayInActivityLaps="true" sortOrder="2" precision="0"
+              dataLabel="@Strings.fitBradyLabel" unitLabel="@Strings.fitBradyUnit"/>
+    <fitField id="3" displayInActivityLaps="true" sortOrder="3" precision="1"
+              dataLabel="@Strings.fitRatioLabel" unitLabel="@Strings.fitRatioUnit"/>
+    <fitField id="4" displayInActivityLaps="true" sortOrder="4" precision="0"
+              dataLabel="@Strings.fitStepsLabel" unitLabel="@Strings.fitStepsUnit"/>
+</fitContributions>
