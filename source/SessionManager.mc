@@ -3,6 +3,7 @@ import Toybox.ActivityRecording;
 import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.Position;
+import Toybox.WatchUi;
 
 const FIELD_PHASE = 0;
 const FIELD_CONTRACTIONS = 1;
@@ -77,7 +78,8 @@ class SessionManager {
             Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
         }
 
-        var s = ActivityRecording.createSession({:name => "Capnia", :sport => sport, :subSport => sub});
+        var name = WatchUi.loadResource(Rez.Strings.SessionName) as String;
+        var s = ActivityRecording.createSession({:name => name, :sport => sport, :subSport => sub});
         _fPhase = s.createField("capnia_phase", FIELD_PHASE, FitContributor.DATA_TYPE_UINT8,
             {:mesgType => FitContributor.MESG_TYPE_RECORD});
         _fContr = s.createField("contraction_count", FIELD_CONTRACTIONS, FitContributor.DATA_TYPE_UINT8,

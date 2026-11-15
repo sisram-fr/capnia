@@ -152,4 +152,5 @@ callback accéléromètre sont alloués par le firmware, pas par l'app.
    cardio est bien plus fiable) ; taux de rejet du filtre (plage 300-2000 ms, saut <= 25 %).
 7. **Fréquence respiratoire** (`ActivityMonitor.Info.respirationRate`, API 3.3 : absente sur
    fēnix 5 Plus, la ligne disparaît simplement) : vérifier qu'elle se met à jour pendant la séance.
-8. **RAM** : re-mesurer après l'ajout de SpO2 / VFC / historique (G1 : 55 Ko sur 92 avant).
+8. **RAM** : G1 mesuré à 69 Ko sur 92 en apnée (build démo, v1.1.0 ; 55 Ko en 1.0). À re-vérifier
+   au pic (récap + menu Historique) sur montre réelle.

@@ -1,5 +1,6 @@
 <strings>
     <string id="AppName">Capnia</string>
+    <string id="SessionName">Capnia - Allenamento Apnea</string>
     <string id="fitPhaseTitle">Fase Capnia</string>
     <string id="fitPhaseLabel">Fase</string>
     <string id="fitPhaseUnit">0V 1C 2L 3R</string>

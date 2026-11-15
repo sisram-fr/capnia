@@ -14,6 +14,8 @@ const COL_REF = 0x555555;
 //! Rendu 3 segments verticaux : en-tête 20 % / centre 55 % / pied 25 %.
 //! onUpdate() n'alloue rien : il ne lit que des primitives et des chaînes
 //! pré-formatées par l'automate. Toute la géométrie est calculée dans onLayout().
+const ICON_GAP = 3;
+
 class CapniaView extends WatchUi.View {
 
     private var _model as CapniaModel;
@@ -43,6 +45,7 @@ class CapniaView extends WatchUi.View {
     private var _spY0 as Number = 0;
     private var _spY1 as Number = 0;
     private var _triH as Number = 0;
+    private var _footHalf as Number = 0; // demi-corde de l'écran rond à hauteur du pied
 
     // noms de phase localisés + police d'en-tête choisie pour tenir dans la corde de l'écran rond
     private var _phaseNames as Array<String> = [] as Array<String>;
@@ -96,6 +99,10 @@ class CapniaView extends WatchUi.View {
         _spY0 = _fTop + _fH * 48 / 100;
         _spY1 = _fTop + _fH * 78 / 100;
         _triH = dc.getFontHeight(Graphics.FONT_SMALL) * 45 / 100;
+        // largeur utile du pied : corde de l'écran rond à hauteur du texte (bas des glyphes)
+        var fr = _w / 2;
+        var fdy = _yFoot + dc.getFontHeight(Graphics.FONT_SMALL) / 3 - _h / 2;
+        _footHalf = (fr * fr > fdy * fdy) ? Math.sqrt((fr * fr - fdy * fdy).toFloat()).toNumber() : fr;
         // récapitulatif : 6 lignes entre l'en-tête et 92 % de la hauteur
         var sumStep = (_h * 90 / 100 - _hH - _h * 3 / 100) / SUMMARY_LINES;
         _sumFont = dc.getFontHeight(Graphics.FONT_TINY) <= sumStep + 2 ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
@@ -217,10 +224,20 @@ class CapniaView extends WatchUi.View {
         dc.setColor(COL_REF, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(_w * 15 / 100, _fTop, _w * 85 / 100, _fTop);
 
-        // Pied : FC instantanée + ΔFC / pas / cadence / allure
-        dc.setColor(m.leftAlert && !_mono ? COL_STRUGGLE : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_xLeft, _yFoot, Graphics.FONT_SMALL, m.strLeft,
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        // Pied : FC instantanée (+ SpO2) + ΔFC / pas / cadence / allure
+        var hrCol = m.leftAlert && !_mono ? COL_STRUGGLE : Graphics.COLOR_WHITE;
+        if (m.strSpo2.length() > 0) {
+            drawFootRow(dc, hrCol);
+            drawSparkline(dc);
+            return;
+        }
+        var ic = iconSize(Graphics.FONT_SMALL);
+        var lw = dc.getTextWidthInPixels(m.strLeft, Graphics.FONT_SMALL);
+        var lx = _xLeft - (ic + ICON_GAP + lw) / 2;
+        drawHeart(dc, lx, _yFoot, ic);
+        dc.setColor(hrCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(lx + ic + ICON_GAP, _yFoot, Graphics.FONT_SMALL, m.strLeft,
+                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(_xRight, _yFoot, Graphics.FONT_SMALL, m.strRight,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -235,6 +252,83 @@ class CapniaView extends WatchUi.View {
         }
 
         drawSparkline(dc);
+    }
+
+    // ------------------------------------------------------------------ Icônes vectorielles
+    //! Côté de l'icône : proportionnel à la police (net sur 176 à 454 px, pas de bitmap).
+    private function iconSize(font as Graphics.FontDefinition) as Number {
+        var s = Graphics.getFontHeight(font) * 50 / 100;
+        return s < 7 ? 7 : s;
+    }
+
+    //! Cœur (FC) : deux lobes + pointe, dans un carré de côté s centré verticalement sur cy.
+    private function drawHeart(dc as Graphics.Dc, x as Number, cy as Number, s as Number) as Void {
+        var top = cy - s / 2;
+        var r = s / 4 + 1;
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_STRUGGLE, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x + s / 4, top + r, r);
+        dc.fillCircle(x + s - s / 4, top + r, r);
+        dc.fillPolygon([[x - 1, top + r + 1], [x + s + 1, top + r + 1], [x + s / 2, top + s]]);
+    }
+
+    //! Goutte (SpO2) : pointe en haut, panse ronde en bas.
+    private function drawDrop(dc as Graphics.Dc, x as Number, cy as Number, s as Number) as Void {
+        var top = cy - s / 2;
+        var r = s * 36 / 100;
+        var cx = x + s / 2;
+        var cyc = top + s - r;
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_SPARK, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cyc, r);
+        dc.fillPolygon([[cx, top - 1], [cx - r, cyc], [cx + r, cyc]]);
+    }
+
+    //! Pied à 3 colonnes « ♥72   💧97%   Δ12 » sur la corde utile de l'écran rond.
+    //! Polices réduites par paliers jusqu'à ce que la rangée tienne.
+    private function drawFootRow(dc as Graphics.Dc, hrCol as Number) as Void {
+        var m = _model;
+        var avail = 2 * _footHalf - 12;
+        var minGap = 6;
+        var hrF = Graphics.FONT_SMALL;
+        var oxF = Graphics.FONT_TINY;
+        var rF = Graphics.FONT_SMALL;
+        var hw = 0; var ow = 0; var rw = 0; var tri = 0; var hi = 0; var oi = 0;
+        for (var lvl = 0; lvl < 4; lvl++) {
+            if (lvl == 1) { oxF = Graphics.FONT_XTINY; }
+            else if (lvl == 2) { hrF = Graphics.FONT_TINY; rF = Graphics.FONT_TINY; }
+            else if (lvl == 3) { hrF = Graphics.FONT_XTINY; rF = Graphics.FONT_XTINY; }
+            tri = m.rightIsDelta ? dc.getFontHeight(rF) * 45 / 100 : 0;
+            hi = iconSize(hrF);
+            oi = iconSize(oxF);
+            hw = hi + ICON_GAP + dc.getTextWidthInPixels(m.strLeft, hrF);
+            ow = oi + ICON_GAP + dc.getTextWidthInPixels(m.strSpo2, oxF);
+            rw = dc.getTextWidthInPixels(m.strRight, rF) + (tri > 0 ? tri + 4 : 0);
+            if (hw + ow + rw + 2 * minGap <= avail) { break; }
+        }
+        var gap = (avail - hw - ow - rw) / 2;
+        var maxGap = _w * 7 / 100;      // grands écrans : rangée resserrée au centre
+        if (gap > maxGap) { gap = maxGap; }
+        if (gap < 2) { gap = 2; }
+        var x = _cx - (hw + ow + rw + 2 * gap) / 2;
+        var j = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+
+        drawHeart(dc, x, _yFoot, hi);
+        dc.setColor(hrCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x + hi + ICON_GAP, _yFoot, hrF, m.strLeft, j);
+        x += hw + gap;
+        drawDrop(dc, x, _yFoot, oi);
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_SPARK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x + oi + ICON_GAP, _yFoot, oxF, m.strSpo2, j);
+        x += ow + gap;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        if (tri > 0) {
+            // glyphe Δ dessiné (absent des polices système)
+            var by = _yFoot + tri / 2;
+            dc.drawLine(x, by, x + tri, by);
+            dc.drawLine(x, by, x + tri / 2, by - tri);
+            dc.drawLine(x + tri / 2, by - tri, x + tri, by);
+            x += tri + 4;
+        }
+        dc.drawText(x, _yFoot, rF, m.strRight, j);
     }
 
     //! Courbe FC glissante 60 s. Pendant l'apnée, ligne de référence = FC_start.

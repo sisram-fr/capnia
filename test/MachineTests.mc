@@ -341,12 +341,19 @@ function testE2eSpo2HoldWindow(logger as Test.Logger) as Boolean {
     var m = r.machine;
     var md = r.model;
 
+    r.sensors.spo2 = 0;
     m.startProtocol(PROTO_CO2);
     T.eq(r.sensors.spo2Enabled, true, "oxymètre activé en table CO2");
-    r.advance(60000);                     // apnée 1 : 60 s -> 90 s
+    r.advance(1000);
+    T.eq(md.strSpo2, "--%", "pied : capteur actif, pas encore de mesure");
+    r.sensors.spo2 = 97;
+    r.advance(59000);                     // apnée 1 : 60 s -> 90 s
     T.eq(m.state, STATE_RETENTION_EASY, "apnée 1");
+    T.eq(md.strSpo2, "97%", "pied : SpO2 à côté de la FC");
     r.sensors.spo2 = 93;
-    r.advance(30000);
+    r.advance(1000);
+    T.eq(md.strSpo2, "93%", "pied : mise à jour quand seule la SpO2 change");
+    r.advance(29000);
     T.eq(m.state, STATE_RECOVERY_BREATH, "accroche 1");
     T.eq(md.blkSpo2[0], 93, "min pendant l'apnée");
     r.sensors.spo2 = 88;                  // pendant l'accroche (dans la fenêtre)
@@ -392,6 +399,7 @@ function testE2eSpo2OffWhenMoving(logger as Test.Logger) as Boolean {
     T.eq(r.sensors.spo2Enabled, false, "oxymètre non activé en FRC");
     r.advance(5000);
     T.eq(r.model.spo2, 0, "aucune mesure");
+    T.eq(r.model.strSpo2, "", "rien à côté de la FC en dynamique");
     T.eq(r.session.spo2Samples, 0, "aucun échantillon FIT");
     r.machine.finish(true);
     T.eq(r.model.sessionSpo2Min(), 0, "pas de minimum");

@@ -60,6 +60,7 @@ class CapniaStateMachine {
     private var _lastSteps as Number = -1;
     private var _lastDist as Number = -1;
     private var _lastHr as Number = -1;
+    private var _lastSpo2 as Number = -1;
     private var _dirty as Boolean = true;
 
     function initialize(model as CapniaModel, engine as ProtocolEngine, haptics as HapticManager,
@@ -452,7 +453,7 @@ class CapniaStateMachine {
             sec = (now - segStartTime) / 1000;
         }
         if (!_dirty && sec == _lastSec && _model.segSteps == _lastSteps
-                && _model.segDist == _lastDist && _model.hr == _lastHr) {
+                && _model.segDist == _lastDist && _model.hr == _lastHr && _model.spo2 == _lastSpo2) {
             return;
         }
         _dirty = false;
@@ -460,6 +461,7 @@ class CapniaStateMachine {
         _lastSteps = _model.segSteps;
         _lastDist = _model.segDist;
         _lastHr = _model.hr;
+        _lastSpo2 = _model.spo2;
         updateTexts(sec);
         WatchUi.requestUpdate();
     }
@@ -507,7 +509,8 @@ class CapniaStateMachine {
         }
 
         // Pied gauche : FC
-        m.strLeft = m.hr > 0 ? tx(T_HR) + " " + m.hr.toString() : tx(T_HR) + " --";
+        m.strLeft = m.hr > 0 ? m.hr.toString() : "--";     // icône cœur dessinée par la vue
+        m.strSpo2 = !usesPhysio(e.proto) ? "" : (m.spo2 > 0 ? m.spo2.toString() + "%" : "--%");
         m.leftAlert = aux > 0 && m.hr > 0
             && (((flags & F_FRC) != 0 && m.hr > aux - 5) || ((flags & F_HR_ALERT) != 0 && m.hr > aux));
 

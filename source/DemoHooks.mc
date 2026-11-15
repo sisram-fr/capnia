@@ -8,6 +8,11 @@ import Toybox.Lang;
 function demoBoot(machine as CapniaStateMachine, model as CapniaModel, engine as ProtocolEngine) as Void {}
 
 (:nodemo)
+function demoSpo2(machine as CapniaStateMachine) as Number {
+    return 0;
+}
+
+(:nodemo)
 function demoHr(model as CapniaModel, machine as CapniaStateMachine) as Number {
     return 0;
 }

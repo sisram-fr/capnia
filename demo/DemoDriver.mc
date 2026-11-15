@@ -31,6 +31,16 @@ function demoHr(model as CapniaModel, machine as CapniaStateMachine) as Number {
 }
 
 (:demo)
+function demoSpo2(machine as CapniaStateMachine) as Number {
+    if (machine.isHold()) {
+        var el = (System.getTimer() - machine.holdStartTime) / 1000;
+        var d = el / 12;
+        return d > 9 ? 88 : 97 - d;
+    }
+    return 97;
+}
+
+(:demo)
 class DemoDriver {
     private var _m as CapniaStateMachine;
     private var _model as CapniaModel;

@@ -100,6 +100,7 @@ class SensorSource {
             }
             if (spo2 < 50 || spo2 > 100) { spo2 = 0; }   // valeur aberrante = pas de mesure
         }
+        if (_physio && spo2 == 0) { spo2 = demoSpo2(machine); }   // no-op hors build démo
         model.spo2 = spo2;
 
         // Fréquence respiratoire (API 3.3 : absente sur fēnix 5 Plus -> reste à 0)

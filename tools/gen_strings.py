@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # (id, en, fr, it) -- l'ordre de chaque groupe définit les index utilisés dans le code.
 APP = [
     ("AppName", "Capnia", "Capnia", "Capnia"),
+    # Nom de l'activité dans Garmin Connect (SDK : 15 caractères conseillés, certaines montres tronquent)
+    ("SessionName", "Capnia - Apnea Training", "Capnia - Entraînement Apnée", "Capnia - Allenamento Apnea"),
     # Developer Fields FIT (Garmin Connect)
     ("fitPhaseTitle", "Capnia phase", "Phase Capnia", "Fase Capnia"),
     ("fitPhaseLabel", "Phase", "Phase", "Fase"),

@@ -85,8 +85,9 @@ class CapniaModel {
     var strLabelName as String = "";   // libellé seul (écrans à sous-écran)
     var strBlock as String = "";       // "3/7" (affiché dans le sous-écran)
     var strSub as String = "";
-    var strLeft as String = "";
+    var strLeft as String = "";        // FC seule (icône cœur dessinée par la vue)
     var strRight as String = "";
+    var strSpo2 as String = "";        // "97%" / "--%" (icône goutte dessinée par la vue) (vide hors statique)
     var rightIsDelta as Boolean = false;  // dessiner le glyphe Δ devant strRight
     var leftAlert as Boolean = false;     // FC au-dessus d'un seuil
     var summaryTitle as String = "";
