@@ -305,3 +305,52 @@ function testStepCounterCadenceFallback(logger as Test.Logger) as Boolean {
     T.eq(m.stepTotal, 32, "reliquat fractionnaire cumulé");
     return true;
 }
+
+// ------------------------------------------------------------------ VFC / historique
+(:test)
+function testRrFilterAndRmssd(logger as Test.Logger) as Boolean {
+    loadTexts();
+    var m = new CapniaModel();
+    m.rrMode = RR_PREP;
+    for (var i = 0; i < 21; i++) { m.addRr(i % 2 == 0 ? 1000 : 1040); }
+    T.eq(m.prepN, 20, "20 différences successives");
+    T.eq(m.rmssdPrep(), 40, "RMSSD = 40 ms");
+
+    m.addRr(250);                  // hors plage
+    m.addRr(1600);                 // saut > 25 % : artefact
+    T.eq(m.prepN, 20, "artefacts ignorés");
+    m.addRr(1000);
+    T.eq(m.prepN, 21, "reprise après artefact isolé");
+
+    // 3 rejets d'affilée : resynchronisation sur le nouveau rythme
+    m.addRr(700); m.addRr(700); m.addRr(700);
+    T.eq(m.rrLast, 700, "resynchronisé");
+    m.addRr(720);
+    T.eq(m.prepN, 22, "différences reprises au nouveau rythme");
+
+    m.rrMode = RR_OFF;
+    m.addRr(740);
+    T.eq(m.prepN, 22, "rien hors fenêtre");
+
+    var few = new CapniaModel();
+    few.rrMode = RR_PREP;
+    for (var i = 0; i < 10; i++) { few.addRr(1000 + (i % 2) * 30); }
+    T.eq(few.rmssdPrep(), 0, "trop peu de battements : pas de RMSSD");
+    return true;
+}
+
+(:test)
+function testHistoryRecordAndBaseline(logger as Test.Logger) as Boolean {
+    var h = new FakeHistory();
+    T.eq(h.record(PROTO_MAX, 180, 50), false, "1re séance : pas de PB");
+    T.eq(h.record(PROTO_MAX, 170, 60), false, "moins bien : pas de PB");
+    T.eq(h.record(PROTO_MAX, 195, 0), true, "nouveau record");
+    T.eq(h.best[PROTO_MAX], 195, "record mémorisé");
+    T.eq(h.count[PROTO_MAX], 3, "3 séances");
+    T.eq(h.rmssdAvg(), 55, "RMSSD 0 ignoré dans la ligne de base");
+    for (var i = 0; i < 10; i++) { h.record(PROTO_CO2, 30, 70); }
+    T.eq(h.hrv.size(), HRV_HIST, "ligne de base limitée à 7 séances");
+    T.eq(h.rmssdAvg(), 70, "ligne de base glissante");
+    T.eq(h.saves, 13, "persisté à chaque séance");
+    return true;
+}

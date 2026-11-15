@@ -29,6 +29,17 @@ APP = [
     ("fitRatioUnit", "%", "%", "%"),
     ("fitStepsLabel", "Apnea steps", "Pas en apnée", "Passi in apnea"),
     ("fitStepsUnit", "steps", "pas", "passi"),
+    ("fitSpo2Title", "SpO2 (wrist)", "SpO2 (poignet)", "SpO2 (polso)"),
+    ("fitSpo2Label", "SpO2", "SpO2", "SpO2"),
+    ("fitSpo2Unit", "%", "%", "%"),
+    ("fitSpo2MinLabel", "Min SpO2", "SpO2 min", "SpO2 min"),
+    ("fitMsUnit", "ms", "ms", "ms"),
+    ("fitRmssdPrepLabel", "Prep HRV (RMSSD)", "VFC prépa (RMSSD)", "HRV prep (RMSSD)"),
+    ("fitRmssdHoldLabel", "Hold HRV (RMSSD)", "VFC apnée (RMSSD)", "HRV apnea (RMSSD)"),
+    ("fitRespTitle", "Respiration rate", "Fréquence respiratoire", "Frequenza respiratoria"),
+    ("fitRespLabel", "Resp. rate", "Fréq. resp.", "Freq. resp."),
+    ("fitRespUnit", "brpm", "resp/min", "resp/min"),
+    ("fitRespPrepLabel", "Prep resp. rate", "Fréq. resp. prépa", "Freq. resp. prep"),
 ]
 
 # Textes divers -> constantes T_*
@@ -77,6 +88,15 @@ MISC = [
     ("Easy", "Easy", "Calme", "Calma"),
     ("Steps", "Steps", "Pas", "Passi"),
     ("Brady", "Brady", "Brady", "Bradi"),
+    ("Spo2Min", "SpO2 min", "SpO2 min", "SpO2 min"),
+    ("Physio", "PHYSIO", "PHYSIO", "FISIO"),
+    ("HrvPrep", "HRV prep", "VFC prépa", "HRV prep"),
+    ("HrvBase", "7-session avg", "moy. 7 séances", "media 7 sess."),
+    ("HrvHold", "HRV hold", "VFC apnée", "HRV apnea"),
+    ("RespPrep", "Resp. prep", "Resp. prépa", "Resp. prep"),
+    ("History", "History", "Historique", "Storico"),
+    ("HistorySub", "Records & sessions", "Records & séances", "Record & sessioni"),
+    ("NoHistory", "No session yet", "Aucune séance", "Nessuna sessione"),
 ]
 
 # Libellés de segments -> index LBL_* de ProtocolEngine (ordre impératif)

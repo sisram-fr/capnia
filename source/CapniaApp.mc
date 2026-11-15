@@ -13,6 +13,7 @@ class CapniaApp extends Application.AppBase {
     var session as SessionManager;
     var steps as StepCounter;
     var machine as CapniaStateMachine;
+    var history as History;
 
     function initialize() {
         AppBase.initialize();
@@ -21,13 +22,16 @@ class CapniaApp extends Application.AppBase {
         haptics = new HapticManager();
         session = new SessionManager();
         steps = new StepCounter(model);
-        machine = new CapniaStateMachine(model, engine, haptics, session, steps, new Clock(), new SensorSource());
+        history = new History();
+        machine = new CapniaStateMachine(model, engine, haptics, session, steps, new Clock(), new SensorSource(),
+                                         history);
     }
 
     function onStart(state as Dictionary?) as Void {
         loadTexts();            // langue de la montre : EN / FR / IT
         engine.loadTexts();
         engine.loadParams();
+        history.load();
         haptics.soundOn = engine.params[P_SOUND] == 1;
     }
 

@@ -12,4 +12,22 @@
               dataLabel="@Strings.fitRatioLabel" unitLabel="@Strings.fitRatioUnit"/>
     <fitField id="4" displayInActivityLaps="true" sortOrder="4" precision="0"
               dataLabel="@Strings.fitStepsLabel" unitLabel="@Strings.fitStepsUnit"/>
+    <!-- RECORD : SpO2 poignet, 1 Hz (protocoles statiques uniquement) -->
+    <fitField id="5" displayInChart="true" sortOrder="5" precision="0"
+              chartTitle="@Strings.fitSpo2Title" dataLabel="@Strings.fitSpo2Label"
+              unitLabel="@Strings.fitSpo2Unit" fillColor="#DD0000"/>
+    <!-- SESSION : SpO2 minimum de la seance (apnees + 30 s apres) -->
+    <fitField id="6" displayInActivitySummary="true" sortOrder="6" precision="0"
+              dataLabel="@Strings.fitSpo2MinLabel" unitLabel="@Strings.fitSpo2Unit"/>
+    <!-- VFC (RMSSD) : preparation (SESSION) et chaque apnee (LAP) -->
+    <fitField id="7" displayInActivitySummary="true" sortOrder="7" precision="0"
+              dataLabel="@Strings.fitRmssdPrepLabel" unitLabel="@Strings.fitMsUnit"/>
+    <fitField id="8" displayInActivityLaps="true" sortOrder="8" precision="0"
+              dataLabel="@Strings.fitRmssdHoldLabel" unitLabel="@Strings.fitMsUnit"/>
+    <!-- Frequence respiratoire : 1 Hz (RECORD) et moyenne de preparation (SESSION) -->
+    <fitField id="9" displayInChart="true" sortOrder="9" precision="0"
+              chartTitle="@Strings.fitRespTitle" dataLabel="@Strings.fitRespLabel"
+              unitLabel="@Strings.fitRespUnit" fillColor="#00AAFF"/>
+    <fitField id="10" displayInActivitySummary="true" sortOrder="10" precision="0"
+              dataLabel="@Strings.fitRespPrepLabel" unitLabel="@Strings.fitRespUnit"/>
 </fitContributions>

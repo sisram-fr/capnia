@@ -327,3 +327,148 @@ function testE2eShutdownSavesSession(logger as Test.Logger) as Boolean {
     T.eq(r.machine.state, STATE_SUMMARY, "état récap");
     return true;
 }
+
+//! SpO2 : minimum sur la fenêtre apnée + 30 s (retard du capteur poignet), jamais au-delà,
+//! minimum de séance transmis au champ FIT SESSION, affichage dans le récap.
+(:test)
+function testE2eSpo2HoldWindow(logger as Test.Logger) as Boolean {
+    var r = new Rig();
+    r.engine.params[P_CO2_HOLD] = 30;
+    r.engine.params[P_CO2_REST] = 60;
+    r.engine.params[P_CO2_ROUNDS] = 2;
+    r.sensors.hr = 70;
+    r.sensors.spo2 = 97;
+    var m = r.machine;
+    var md = r.model;
+
+    m.startProtocol(PROTO_CO2);
+    T.eq(r.sensors.spo2Enabled, true, "oxymètre activé en table CO2");
+    r.advance(60000);                     // apnée 1 : 60 s -> 90 s
+    T.eq(m.state, STATE_RETENTION_EASY, "apnée 1");
+    r.sensors.spo2 = 93;
+    r.advance(30000);
+    T.eq(m.state, STATE_RECOVERY_BREATH, "accroche 1");
+    T.eq(md.blkSpo2[0], 93, "min pendant l'apnée");
+    r.sensors.spo2 = 88;                  // pendant l'accroche (dans la fenêtre)
+    r.advance(15000);                     // 105 s : repos 2
+    r.sensors.spo2 = 86;                  // repos, toujours < 30 s après l'apnée
+    r.advance(10000);                     // 115 s
+    T.eq(md.blkSpo2[0], 86, "le creux retardé est rattaché au bloc 1");
+    r.advance(5000);                      // 120 s = fin d'apnée + 30 s
+    r.sensors.spo2 = 80;
+    r.advance(10000);                     // 130 s : hors fenêtre
+    T.eq(md.blkSpo2[0], 86, "rien après apnée + 30 s");
+
+    r.sensors.spo2 = 95;
+    r.advance(5000);                      // 135 s : apnée 2 (repos 45 s dont 15 s d'accroche)
+    T.eq(m.state, STATE_RETENTION_EASY, "apnée 2");
+    r.sensors.spo2 = 94;
+    r.advance(30000);
+    r.sensors.spo2 = 91;
+    r.advance(15000);
+    T.eq(m.state, STATE_SUMMARY, "récap");
+    T.eq(md.blkSpo2[1], 91, "bloc 2 : creux pendant l'accroche finale");
+    T.eq(md.sessionSpo2Min(), 86, "minimum de séance");
+    T.eq(r.session.spo2Min, 86, "champ FIT SESSION écrit avant la sauvegarde");
+    T.eq(r.session.spo2Samples > 0, true, "champ FIT RECORD alimenté");
+    T.eq(r.sensors.spo2Enabled, false, "oxymètre coupé en fin de séance");
+
+    T.eq(md.pageCount(), 4, "synthèse + physio + 2 blocs");
+    m.summaryScroll(1);
+    T.eq(md.summaryTitle, tx(T_PHYSIO), "page physio");
+    T.eq(md.summaryLines[0], tx(T_SPO2_MIN) + "  86%", "SpO2 min de séance (page physio)");
+    m.summaryScroll(1);
+    T.eq(md.summaryTitle, tx(T_BLOCK) + " 1", "puis bloc 1");
+    T.eq(md.summaryLines[4], tx(T_SPO2_MIN) + "  86%", "récap bloc 1");
+    return true;
+}
+
+//! Pas d'oxymètre en dynamique (mouvement) : aucune valeur, récap inchangé.
+(:test)
+function testE2eSpo2OffWhenMoving(logger as Test.Logger) as Boolean {
+    var r = new Rig();
+    r.sensors.spo2 = 90;
+    r.machine.startProtocol(PROTO_FRC);
+    T.eq(r.sensors.spo2Enabled, false, "oxymètre non activé en FRC");
+    r.advance(5000);
+    T.eq(r.model.spo2, 0, "aucune mesure");
+    T.eq(r.session.spo2Samples, 0, "aucun échantillon FIT");
+    r.machine.finish(true);
+    T.eq(r.model.sessionSpo2Min(), 0, "pas de minimum");
+    return true;
+}
+
+//! VFC : RMSSD de préparation (avant la 1re apnée seulement), RMSSD par apnée (lap FIT),
+//! pause exclue ; fréquence respiratoire de préparation ; record et ligne de base.
+(:test)
+function testE2eHrvRespAndRecord(logger as Test.Logger) as Boolean {
+    var r = new Rig();
+    r.engine.params[P_CO2_HOLD] = 30;
+    r.engine.params[P_CO2_REST] = 60;
+    r.engine.params[P_CO2_ROUNDS] = 2;
+    r.history.count[PROTO_CO2] = 3;
+    r.history.best[PROTO_CO2] = 25;
+    r.history.hrv = [50, 60] as Array<Number>;
+    r.sensors.hr = 65;
+    r.sensors.resp = 7;
+    var m = r.machine;
+    var md = r.model;
+
+    m.startProtocol(PROTO_CO2);
+    T.eq(md.rrMode, RR_PREP, "préparation = fenêtre VFC de repos");
+    T.eq(md.rmssdBase, 55, "ligne de base chargée");
+    r.feedRr(1000, 1050, 41);
+    m.pause();
+    T.eq(md.rrMode, RR_OFF, "pause : VFC suspendue");
+    r.feedRr(800, 1000, 30);       // ignoré
+    m.resume();
+    T.eq(md.rrMode, RR_PREP, "reprise");
+    r.advance(60000);
+    T.eq(m.state, STATE_RETENTION_EASY, "apnée 1");
+    T.eq(md.rrMode, RR_HOLD, "fenêtre apnée");
+    r.feedRr(1200, 1280, 31);
+    r.advance(30000);
+    T.eq(md.rrMode, RR_OFF, "accroche : hors fenêtre");
+    // 1re différence = transition 1000 -> 1200 ms (battements contigus) : sqrt((200² + 30 x 80²) / 31)
+    T.eq(r.session.lapRmssd[0], 86, "RMSSD apnée 1 dans le lap FIT");
+    r.sensors.resp = 20;           // après la préparation : n'entre pas dans la moyenne
+    r.advance(45000);
+    T.eq(md.rrMode, RR_HOLD, "apnée 2");
+    T.eq(md.rmssdPrep(), 50, "la ventilation entre apnées ne pollue pas le RMSSD de repos");
+    r.advance(30000);
+    T.eq(r.session.lapRmssd[1], 0, "apnée 2 sans données : 0");
+    r.advance(15000);
+    T.eq(m.state, STATE_SUMMARY, "récap");
+
+    T.eq(r.session.rmssdPrep, 50, "RMSSD prépa (FIT SESSION)");
+    T.eq(r.session.respPrep, 7, "respiration prépa (FIT SESSION)");
+    T.eq(r.session.respSamples > 0, true, "respiration 1 Hz (FIT RECORD)");
+    T.eq(md.newRecord, true, "30 s > record 25 s");
+    T.eq(r.history.best[PROTO_CO2], 30, "record mis à jour");
+    T.eq(r.history.count[PROTO_CO2], 4, "séance comptée");
+    T.eq(r.history.rmssdAvg(), 53, "ligne de base enrichie (50, 60, 50)");
+    T.eq(md.summaryLines[1], tx(T_MAX) + "  0:30  PB!", "PB affiché");
+
+    m.summaryScroll(1);
+    T.eq(md.summaryTitle, tx(T_PHYSIO), "page physio");
+    T.eq(md.summaryLines[0], tx(T_HRV_PREP) + "  50 ms", "VFC prépa");
+    T.eq(md.summaryLines[1], tx(T_HRV_BASE) + "  55 ms", "ligne de base d'avant séance");
+    T.eq(md.summaryLines[2], tx(T_HRV_HOLD) + "  86 ms", "VFC apnée");
+    T.eq(md.summaryLines[3], tx(T_RESP_PREP) + "  7/min", "respiration prépa");
+    T.eq(md.summaryLines[4], "", "pas de SpO2");
+    return true;
+}
+
+//! Séance abandonnée : rien dans l'historique.
+(:test)
+function testE2eDiscardKeepsHistory(logger as Test.Logger) as Boolean {
+    var r = new Rig();
+    r.engine.params[P_CO2_HOLD] = 30;
+    r.engine.params[P_CO2_REST] = 60;
+    r.machine.startProtocol(PROTO_CO2);
+    r.advance(95000);
+    r.machine.finish(false);
+    T.eq(r.history.count[PROTO_CO2], 0, "abandon non compté");
+    T.eq(r.history.saves, 0, "rien persisté");
+    return true;
+}

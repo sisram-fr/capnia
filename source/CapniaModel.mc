@@ -1,10 +1,19 @@
 import Toybox.Lang;
+import Toybox.Math;
 
 const HR_BUF = 60;       // sparkline : 60 s à 1 Hz
 const CAD_BUF = 10;      // cadence moyenne glissante 10 s
 const MAX_CONTR = 64;    // horodatages de contractions par bloc
 const MAX_BLOCKS = 16;   // blocs d'apnée par séance
 const SUMMARY_LINES = 6;
+const SPO2_TAIL_MS = 30000; // SpO2 suivi 30 s après l'apnée (retard du capteur poignet)
+
+// Fenêtre d'analyse des intervalles R-R (VFC)
+const RR_OFF = 0;
+const RR_PREP = 1;           // ventilation avant la 1re apnée
+const RR_HOLD = 2;           // apnée en cours
+const RR_MIN_DIFFS = 20;     // différences successives minimales pour un RMSSD valide
+const RR_MAX_JUMP = 25;      // % d'écart max avec le dernier intervalle accepté (artefact)
 
 //! Modèle de données de séance.
 //! Règle : tous les conteneurs sont alloués dans initialize(). L'état interne
@@ -19,6 +28,21 @@ class CapniaModel {
     var speed as Float = 0.0;          // m/s
     var distance as Float = 0.0;       // m depuis le début de la séance
     var stepTotal as Number = 0;       // pas cumulés (StepCounter)
+    var spo2 as Number = 0;            // % ; 0 = pas de mesure
+    var respRate as Number = 0;        // respirations/min ; 0 = pas de mesure
+
+    // --- VFC (intervalles R-R) et respiration --------------------------------
+    var rrMode as Number = RR_OFF;
+    var rrLast as Number = 0;          // dernier intervalle accepté (ms)
+    var rrRejects as Number = 0;       // rejets consécutifs (resynchronisation à 3)
+    var prepSq as Float = 0.0;         // somme des carrés des différences successives
+    var prepN as Number = 0;
+    var holdSq as Float = 0.0;
+    var holdN as Number = 0;
+    var respSum as Number = 0;         // fréquence respiratoire pendant la préparation
+    var respN as Number = 0;
+    var rmssdBase as Number = 0;       // moyenne des 7 dernières séances (History)
+    var newRecord as Boolean = false;  // record battu à la sauvegarde
 
     // --- Historique FC (ring buffer) -----------------------------------------
     var hrRing as Array<Number>;
@@ -39,6 +63,7 @@ class CapniaModel {
     var segSteps as Number = 0;        // pas depuis le début du segment
     var segDist as Number = 0;         // m depuis le début du segment
     var lastAborted as Boolean = false;
+    var spo2Min as Number = 0;         // SpO2 min de la fenêtre apnée + 30 s (0 = aucune mesure)
     var breathIn as Boolean = true;    // cue 4:4 : inspiration / expiration
 
     // --- Résultats par bloc --------------------------------------------------
@@ -51,6 +76,8 @@ class CapniaModel {
     var blkAborted as Array<Number>;
     var blkFirstInt as Array<Number>;  // intervalle moyen des 3 premières contractions (ms)
     var blkLastInt as Array<Number>;   // intervalle moyen des 3 dernières (ms)
+    var blkSpo2 as Array<Number>;      // SpO2 min apnée + 30 s (0 = aucune mesure)
+    var blkRmssd as Array<Number>;     // RMSSD pendant l'apnée (ms, 0 = insuffisant)
 
     // --- Cache d'affichage (lu tel quel par CapniaView) ----------------------
     var strTimer as String = "0:00";
@@ -78,6 +105,8 @@ class CapniaModel {
         blkAborted = new Array<Number>[MAX_BLOCKS];
         blkFirstInt = new Array<Number>[MAX_BLOCKS];
         blkLastInt = new Array<Number>[MAX_BLOCKS];
+        blkSpo2 = new Array<Number>[MAX_BLOCKS];
+        blkRmssd = new Array<Number>[MAX_BLOCKS];
         summaryLines = new Array<String>[SUMMARY_LINES];
         for (var i = 0; i < SUMMARY_LINES; i++) { summaryLines[i] = ""; }
         resetSession();
@@ -90,10 +119,14 @@ class CapniaModel {
         for (var i = 0; i < MAX_BLOCKS; i++) {
             blkTotalMs[i] = 0; blkEasyMs[i] = 0; blkContr[i] = 0; blkDrop[i] = 0;
             blkSteps[i] = 0; blkAborted[i] = 0; blkFirstInt[i] = 0; blkLastInt[i] = 0;
+            blkSpo2[i] = 0; blkRmssd[i] = 0;
         }
         hrHead = 0; hrCount = 0; cadHead = 0; cadCount = 0;
         blkCount = 0; stepTotal = 0; distance = 0.0; speed = 0.0;
-        hr = 0; cadence = 0; segSteps = 0; segDist = 0;
+        hr = 0; cadence = 0; segSteps = 0; segDist = 0; spo2 = 0; respRate = 0;
+        rrMode = RR_OFF; rrLast = 0; rrRejects = 0;
+        prepSq = 0.0; prepN = 0; respSum = 0; respN = 0;
+        newRecord = false;
         lastAborted = false;
         beginHold(0);
     }
@@ -129,6 +162,84 @@ class CapniaModel {
         hrMin = startHr;
         contractions = 0;
         easyMs = -1;
+        spo2Min = 0;
+        holdSq = 0.0;
+        holdN = 0;
+    }
+
+    // ---------------------------------------------------------------- VFC
+    //! Un intervalle R-R (ms). Filtre : plage physiologique 300-2000 ms (30-200 bpm),
+    //! écart <= 25 % avec le dernier intervalle accepté ; 3 rejets d'affilée = resynchronisation.
+    function addRr(ms as Number) as Void {
+        if (ms < 300 || ms > 2000) { return; }
+        if (rrLast > 0) {
+            var d = ms - rrLast;
+            if (d < 0) { d = -d; }
+            if (d * 100 > rrLast * RR_MAX_JUMP) {
+                rrRejects += 1;
+                if (rrRejects >= 3) { rrLast = ms; rrRejects = 0; }
+                return;
+            }
+            var sq = (d * d).toFloat();
+            if (rrMode == RR_PREP) { prepSq += sq; prepN += 1; }
+            else if (rrMode == RR_HOLD) { holdSq += sq; holdN += 1; }
+        }
+        rrLast = ms;
+        rrRejects = 0;
+    }
+
+    static function rmssd(sq as Float, n as Number) as Number {
+        if (n < RR_MIN_DIFFS) { return 0; }
+        return Math.sqrt(sq / n).toNumber();
+    }
+
+    function rmssdPrep() as Number { return rmssd(prepSq, prepN); }
+
+    //! Moyenne des RMSSD d'apnée valides (0 = aucun).
+    function rmssdHoldAvg() as Number {
+        var s = 0; var n = 0;
+        for (var b = 0; b < blkCount; b++) {
+            if (blkRmssd[b] > 0) { s += blkRmssd[b]; n += 1; }
+        }
+        return n > 0 ? s / n : 0;
+    }
+
+    function trackResp(v as Number) as Void {
+        if (v > 0 && rrMode == RR_PREP) { respSum += v; respN += 1; }
+    }
+
+    function respPrep() as Number {
+        return respN > 0 ? (respSum + respN / 2) / respN : 0;
+    }
+
+    function hasPhysio() as Boolean {
+        return rmssdPrep() > 0 || rmssdHoldAvg() > 0 || respPrep() > 0 || sessionSpo2Min() > 0;
+    }
+
+    //! Pages du récap : synthèse, [physio], un bloc par page.
+    function pageCount() as Number {
+        if (blkCount == 0) { return 1; }
+        return blkCount + 1 + (hasPhysio() ? 1 : 0);
+    }
+
+    //! SpO2 pendant l'apnée (bloc en cours) ou dans les 30 s qui suivent (dernier bloc clos).
+    function trackSpo2(v as Number, inHold as Boolean) as Void {
+        if (v <= 0) { return; }
+        if (inHold) {
+            if (spo2Min == 0 || v < spo2Min) { spo2Min = v; }
+        } else if (blkCount > 0) {
+            var b = blkCount - 1;
+            if (blkSpo2[b] == 0 || v < blkSpo2[b]) { blkSpo2[b] = v; }
+        }
+    }
+
+    //! Minimum de séance (0 = aucune mesure).
+    function sessionSpo2Min() as Number {
+        var lo = 0;
+        for (var b = 0; b < blkCount; b++) {
+            if (blkSpo2[b] > 0 && (lo == 0 || blkSpo2[b] < lo)) { lo = blkSpo2[b]; }
+        }
+        return lo;
     }
 
     function trackHoldHr(v as Number) as Void {
@@ -160,6 +271,8 @@ class CapniaModel {
         blkDrop[b] = bradyDrop();
         blkSteps[b] = steps;
         blkAborted[b] = aborted ? 1 : 0;
+        blkSpo2[b] = spo2Min;
+        blkRmssd[b] = rmssd(holdSq, holdN);
 
         // Raccourcissement des intervalles inter-spasmes : moyenne des 3 premiers
         // intervalles vs moyenne des 3 derniers.
@@ -191,7 +304,8 @@ class CapniaModel {
     //! page 0 = synthèse de séance, page k = bloc k. Appelé hors onUpdate.
     function buildSummary(page as Number) as Void {
         for (var i = 0; i < SUMMARY_LINES; i++) { summaryLines[i] = ""; }
-        summaryPage = blkCount > 0 ? (page + 1).toString() + "/" + (blkCount + 1).toString() : "";
+        var pages = pageCount();
+        summaryPage = blkCount > 0 ? (page + 1).toString() + "/" + pages.toString() : "";
         if (blkCount == 0) {
             summaryTitle = tx(T_PH_SUMMARY);
             summaryLines[1] = tx(T_NO_BLOCK);
@@ -211,32 +325,60 @@ class CapniaModel {
                     ratioN += 1;
                 }
             }
-            summaryTitle = tx(T_PH_SUMMARY) + " 1/" + (blkCount + 1).toString();
+            summaryTitle = tx(T_PH_SUMMARY) + " 1/" + pages.toString();
             summaryLines[0] = tx(T_BLOCKS) + "  " + blkCount.toString();
-            summaryLines[1] = tx(T_MAX) + "  " + fmtTime(best / 1000);
+            summaryLines[1] = tx(T_MAX) + "  " + fmtTime(best / 1000) + (newRecord ? "  PB!" : "");
             summaryLines[2] = tx(T_CONTRACTIONS) + "  " + contr.toString();
             summaryLines[3] = tx(T_BRADY_MAX) + "  -" + drop.toString();
             summaryLines[4] = ratioN > 0 ? tx(T_STRUGGLE_AVG) + "  " + (ratioSum / ratioN).format("%.0f") + "%" : tx(T_STRUGGLE) + "  --";
             summaryLines[5] = steps > 0 ? tx(T_APNEA_STEPS) + "  " + steps.toString() : "";
             return;
         }
-        var i = page - 1;
+        var physio = hasPhysio();
+        if (physio && page == 1) {
+            buildPhysio();
+            return;
+        }
+        var i = page - (physio ? 2 : 1);
         var total = blkTotalMs[i];
         var easy = blkEasyMs[i];
         var c = blkContr[i];
-        summaryTitle = tx(T_BLOCK) + " " + page.toString() + (blkAborted[i] == 1 ? " " + tx(T_HR_STOP) : "");
+        summaryTitle = tx(T_BLOCK) + " " + (i + 1).toString() + (blkAborted[i] == 1 ? " " + tx(T_HR_STOP) : "");
         summaryLines[0] = tx(T_TOTAL) + "  " + fmtTime(total / 1000);
         summaryLines[1] = tx(T_EASY) + "  " + fmtTime(easy / 1000);
         summaryLines[2] = c > 0
             ? tx(T_STRUGGLE) + "  " + struggleRatio(total, easy).format("%.0f") + "%  " + c.toString() + "c"
             : tx(T_STRUGGLE) + "  --";
         summaryLines[3] = c > 0 ? contrPerMin(c, total - easy).format("%.1f") + " c/min" : "";
-        summaryLines[4] = c > 1
-            ? "Int " + (blkFirstInt[i] / 1000.0).format("%.1f") + "s>" + (blkLastInt[i] / 1000.0).format("%.1f") + "s"
-            : "";
+        // SpO2 prioritaire sur les intervalles inter-spasmes (place limitée sur écran rond)
+        if (blkSpo2[i] > 0) {
+            summaryLines[4] = tx(T_SPO2_MIN) + "  " + blkSpo2[i].toString() + "%";
+        } else {
+            summaryLines[4] = c > 1
+                ? "Int " + (blkFirstInt[i] / 1000.0).format("%.1f") + "s>" + (blkLastInt[i] / 1000.0).format("%.1f") + "s"
+                : "";
+        }
         summaryLines[5] = blkSteps[i] > 0
             ? tx(T_STEPS) + " " + blkSteps[i].toString() + "  " + tx(T_HR) + " -" + blkDrop[i].toString()
             : tx(T_BRADY) + "  -" + blkDrop[i].toString() + " bpm";
+    }
+    //! Page physiologie : lignes remplies dans l'ordre, sans trou.
+    private function buildPhysio() as Void {
+        summaryTitle = tx(T_PHYSIO);
+        var k = 0;
+        var rp = rmssdPrep();
+        if (rp > 0) {
+            summaryLines[k] = tx(T_HRV_PREP) + "  " + rp.toString() + " ms"; k += 1;
+            if (rmssdBase > 0) {
+                summaryLines[k] = tx(T_HRV_BASE) + "  " + rmssdBase.toString() + " ms"; k += 1;
+            }
+        }
+        var rh = rmssdHoldAvg();
+        if (rh > 0) { summaryLines[k] = tx(T_HRV_HOLD) + "  " + rh.toString() + " ms"; k += 1; }
+        var rr = respPrep();
+        if (rr > 0) { summaryLines[k] = tx(T_RESP_PREP) + "  " + rr.toString() + "/min"; k += 1; }
+        var lo = sessionSpo2Min();
+        if (lo > 0) { summaryLines[k] = tx(T_SPO2_MIN) + "  " + lo.toString() + "%"; }
     }
 }
 

@@ -4,7 +4,7 @@
 Capnia – Entraînement apnée & chasse sous-marine
 
 ## Description courte (accroche)
-Entraînement à sec pour l'apnée et la chasse sous-marine : tables CO2/O2, analyse des contractions, biofeedback de bradycardie et apnées FRC en marchant.
+Entraînement à sec pour l'apnée et la chasse sous-marine : tables CO2/O2, analyse des contractions, biofeedback de bradycardie, VFC, SpO2 et apnées FRC en marchant.
 
 ## Description
 
@@ -26,6 +26,17 @@ Entraînement à sec pour l'apnée et la chasse sous-marine : tables CO2/O2, ana
 • ΔFC en temps réel (début − actuelle) et FC minimale
 • Courbe de FC glissante sur 60 secondes pour visualiser le réflexe d'immersion
 
+**PHYSIOLOGIE (tables statiques)**
+• VFC (RMSSD) mesurée pendant la préparation, comparée à votre moyenne des 7 dernières séances : votre état de forme du jour avant de pousser
+• VFC pendant chaque apnée pour suivre l'activation du réflexe d'immersion
+• SpO2 au poignet : valeur la plus basse pendant l'apnée et les 30 s qui suivent (le capteur réagit avec retard)
+• Fréquence respiratoire moyenne pendant la préparation
+• Tout est regroupé sur une page PHYSIO en fin de séance (selon les capteurs de votre montre)
+
+**HISTORIQUE & RECORDS**
+• Nombre de séances et record d'apnée par protocole, consultables depuis le menu
+• « PB! » s'affiche en fin de séance quand vous battez votre record
+
 **APNÉES DYNAMIQUES FRC (walking apneas)**
 • Séries indexées sur les pas : marche N pas → double vibration (expiration passive) → apnée N pas poumons vides → vibration longue (respirez)
 • Disjoncteur cardiaque (165 bpm par défaut) : l'apnée s'arrête immédiatement s'il est dépassé
@@ -39,11 +50,20 @@ Entraînement à sec pour l'apnée et la chasse sous-marine : tables CO2/O2, ana
 Impulsions courtes à T-3, T-2, T-1, vibration longue à T-0, vibration continue à T+15 s de récupération pour imposer les respirations de sécurité. LAP ne quitte jamais une séance par erreur.
 
 **DONNÉES DANS GARMIN CONNECT**
-Chaque apnée est enregistrée comme un tour avec des champs dédiés : phase, nombre de contractions, chute de bradycardie, ratio de lutte et pas en apnée.
+Chaque apnée est enregistrée comme un tour avec des champs dédiés : phase, nombre de contractions, chute de bradycardie, ratio de lutte, pas en apnée et VFC. Courbes de SpO2 et de fréquence respiratoire, VFC de préparation et SpO2 minimale dans le résumé de l'activité.
 
 Langues : English, Français, Italiano.
 
-⚠️ **SÉCURITÉ — ENTRAÎNEMENT À SEC UNIQUEMENT.** Ne pratiquez jamais l'apnée seul, ni dans l'eau ni à proximité. L'entraînement en apnée peut provoquer une perte de connaissance : statiques assis ou allongé, apnées en marchant sur un terrain sûr, arrêt au moindre signe d'alerte. Capnia n'est pas un dispositif médical et ne remplace ni un moniteur qualifié ni un binôme. Consultez un médecin en cas de pathologie cardiovasculaire ou respiratoire.
+⚠️ **SÉCURITÉ — ENTRAÎNEMENT À SEC UNIQUEMENT.** Ne pratiquez jamais l'apnée seul, ni dans l'eau ni à proximité. L'entraînement en apnée peut provoquer une perte de connaissance : statiques assis ou allongé, apnées en marchant sur un terrain sûr, arrêt au moindre signe d'alerte. Capnia n'est pas un dispositif médical et ne remplace ni un moniteur qualifié ni un binôme. Consultez un médecin en cas de pathologie cardiovasculaire ou respiratoire. La SpO2 et la VFC mesurées au poignet sont indicatives, mesurées avec retard, et ne doivent jamais servir d'indicateur de sécurité.
+
+## Nouveautés (v1.1.0)
+• Nouvelles montres : fēnix 5 Plus / 5S Plus / 5X Plus et fēnix 6 Pro / 6S Pro / 6X Pro
+• VFC (RMSSD) en préparation et pendant chaque apnée, avec ligne de base sur 7 séances
+• SpO2 minimale par apnée (fenêtre apnée + 30 s) et sur la séance
+• Fréquence respiratoire en préparation (selon la montre)
+• Nouvelle page PHYSIO dans le récapitulatif
+• Historique : séances et records par protocole, « PB! » en cas de nouveau record
+• Nouveaux champs FIT : SpO2, VFC et fréquence respiratoire
 
 ## Nouveautés (v1.0.1)
 Correction : le bouton START ne réagissait pas pendant une séance sur certaines montres. START met maintenant la séance en pause et ouvre le menu (Reprendre / Terminer / Supprimer). Pendant une apnée, le premier appui termine l'apnée.
@@ -52,9 +72,9 @@ Correction : le bouton START ne réagissait pas pendant une séance sur certaine
 Première version : tables CO2/O2/Max, analyse des contractions au LAP, biofeedback de bradycardie, apnées FRC en marchant, 3 séances running, champs FIT dédiés, EN/FR/IT.
 
 ## Mots-clés suggérés
-apnée, chasse sous-marine, table CO2, table O2, freediving, respiration, bradycardie, réflexe d'immersion, hypoxie, hypoventilation, walking apnea
+apnée, chasse sous-marine, table CO2, table O2, freediving, respiration, bradycardie, réflexe d'immersion, hypoxie, hypoventilation, walking apnea, VFC, HRV, SpO2, saturation, fréquence respiratoire
 
 ## Autorisations (justification)
-- **Capteurs** : fréquence cardiaque (bradycardie) et accéléromètre (comptage des pas en apnée dynamique)
+- **Capteurs** : fréquence cardiaque et intervalles entre battements (bradycardie, VFC), oxymètre de pouls (SpO2, tables statiques uniquement) et accéléromètre (comptage des pas en apnée dynamique)
 - **Enregistrement d'activité / FIT** : sauvegarde de la séance et des métriques Capnia dans Garmin Connect
 - **Position (GPS)** : séances running uniquement (distance de 200 m et allure)

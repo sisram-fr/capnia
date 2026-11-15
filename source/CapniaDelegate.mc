@@ -106,6 +106,7 @@ class CapniaDelegate extends WatchUi.BehaviorDelegate {
                                               _engine.PROTO_DESC[p] as String, p, null));
         }
         menu.addItem(new WatchUi.MenuItem(tx(T_RUNNING), tx(T_RUNNING_SUB), :running, null));
+        menu.addItem(new WatchUi.MenuItem(tx(T_HISTORY), tx(T_HISTORY_SUB), :history, null));
         WatchUi.pushView(menu, new ProtocolMenuDelegate(_machine, _engine, 1), WatchUi.SLIDE_UP);
     }
 }
@@ -133,6 +134,8 @@ class ProtocolMenuDelegate extends WatchUi.Menu2InputDelegate {
                                                   _engine.PROTO_DESC[p] as String, p, null));
             }
             WatchUi.pushView(menu, new ProtocolMenuDelegate(_machine, _engine, _depth + 1), WatchUi.SLIDE_LEFT);
+        } else if (id == :history) {
+            pushHistoryMenu();
         } else if (id instanceof Number) {
             pushConfigMenu(id, _depth + 1);
         }
@@ -147,6 +150,22 @@ class ProtocolMenuDelegate extends WatchUi.Menu2InputDelegate {
             menu.addItem(new WatchUi.MenuItem(_engine.P_NAME[p] as String, _engine.paramText(p), p, null));
         }
         WatchUi.pushView(menu, new ConfigMenuDelegate(_machine, _engine, proto, depth), WatchUi.SLIDE_LEFT);
+    }
+
+    //! Lecture seule : séances et record d'apnée par protocole.
+    private function pushHistoryMenu() as Void {
+        var h = _machine.history;
+        var menu = new WatchUi.Menu2({:title => tx(T_HISTORY)});
+        var n = 0;
+        for (var p = 0; p < PROTO_COUNT; p++) {
+            var c = h.count[p];
+            if (c == 0) { continue; }
+            var sub = h.best[p] > 0 ? "PB " + fmtTime(h.best[p]) + " | " + c.toString() + "x" : c.toString() + "x";
+            menu.addItem(new WatchUi.MenuItem(_engine.PROTO_NAME[p] as String, sub, p, null));
+            n += 1;
+        }
+        if (n == 0) { menu.addItem(new WatchUi.MenuItem(tx(T_NO_HISTORY), null, -1, null)); }
+        WatchUi.pushView(menu, new HistoryMenuDelegate(), WatchUi.SLIDE_LEFT);
     }
 }
 
@@ -204,4 +223,10 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
         WatchUi.popView(WatchUi.SLIDE_DOWN);
         _machine.resume();
     }
+}
+
+//! Menu historique : consultation seule (BACK revient au menu des protocoles).
+class HistoryMenuDelegate extends WatchUi.Menu2InputDelegate {
+    function initialize() { Menu2InputDelegate.initialize(); }
+    function onSelect(item as WatchUi.MenuItem) as Void {}
 }

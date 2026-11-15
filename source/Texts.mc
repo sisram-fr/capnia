@@ -46,6 +46,15 @@ const T_TOTAL = 40;
 const T_EASY = 41;
 const T_STEPS = 42;
 const T_BRADY = 43;
+const T_SPO2_MIN = 44;
+const T_PHYSIO = 45;
+const T_HRV_PREP = 46;
+const T_HRV_BASE = 47;
+const T_HRV_HOLD = 48;
+const T_RESP_PREP = 49;
+const T_HISTORY = 50;
+const T_HISTORY_SUB = 51;
+const T_NO_HISTORY = 52;
 
 //! Textes divers localisés, chargés une fois au démarrage.
 var gTxt as Array<String> = [] as Array<String>;
@@ -55,7 +64,7 @@ function tx(i as Number) as String {
 }
 
 function loadTexts() as Void {
-    gTxt = loadStringIds([Rez.Strings.PhVent, Rez.Strings.PhEasy, Rez.Strings.PhStruggle, Rez.Strings.PhRecov, Rez.Strings.PhSummary, Rez.Strings.Pause, Rez.Strings.Protocols, Rez.Strings.DryOnly, Rez.Strings.NeverAlone, Rez.Strings.Running, Rez.Strings.RunningSub, Rez.Strings.StartItem, Rez.Strings.Resume, Rez.Strings.Finish, Rez.Strings.SaveFit, Rez.Strings.Discard, Rez.Strings.DeleteSub, Rez.Strings.Inhale, Rez.Strings.Exhale, Rez.Strings.UnitSteps, Rez.Strings.UnitSpm, Rez.Strings.Yes, Rez.Strings.No, Rez.Strings.Accel, Rez.Strings.Cadence, Rez.Strings.HrStopBreathe, Rez.Strings.Breathe, Rez.Strings.LapHint, Rez.Strings.Hr, Rez.Strings.NoBlock, Rez.Strings.StartMenu, Rez.Strings.Blocks, Rez.Strings.Max, Rez.Strings.Contractions, Rez.Strings.BradyMax, Rez.Strings.StruggleAvg, Rez.Strings.Struggle, Rez.Strings.ApneaSteps, Rez.Strings.Block, Rez.Strings.HrStop, Rez.Strings.Total, Rez.Strings.Easy, Rez.Strings.Steps, Rez.Strings.Brady]);
+    gTxt = loadStringIds([Rez.Strings.PhVent, Rez.Strings.PhEasy, Rez.Strings.PhStruggle, Rez.Strings.PhRecov, Rez.Strings.PhSummary, Rez.Strings.Pause, Rez.Strings.Protocols, Rez.Strings.DryOnly, Rez.Strings.NeverAlone, Rez.Strings.Running, Rez.Strings.RunningSub, Rez.Strings.StartItem, Rez.Strings.Resume, Rez.Strings.Finish, Rez.Strings.SaveFit, Rez.Strings.Discard, Rez.Strings.DeleteSub, Rez.Strings.Inhale, Rez.Strings.Exhale, Rez.Strings.UnitSteps, Rez.Strings.UnitSpm, Rez.Strings.Yes, Rez.Strings.No, Rez.Strings.Accel, Rez.Strings.Cadence, Rez.Strings.HrStopBreathe, Rez.Strings.Breathe, Rez.Strings.LapHint, Rez.Strings.Hr, Rez.Strings.NoBlock, Rez.Strings.StartMenu, Rez.Strings.Blocks, Rez.Strings.Max, Rez.Strings.Contractions, Rez.Strings.BradyMax, Rez.Strings.StruggleAvg, Rez.Strings.Struggle, Rez.Strings.ApneaSteps, Rez.Strings.Block, Rez.Strings.HrStop, Rez.Strings.Total, Rez.Strings.Easy, Rez.Strings.Steps, Rez.Strings.Brady, Rez.Strings.Spo2Min, Rez.Strings.Physio, Rez.Strings.HrvPrep, Rez.Strings.HrvBase, Rez.Strings.HrvHold, Rez.Strings.RespPrep, Rez.Strings.History, Rez.Strings.HistorySub, Rez.Strings.NoHistory]);
 }
 
 function loadLabelTexts() as Array<String> {

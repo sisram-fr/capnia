@@ -36,6 +36,7 @@ class CapniaStateMachine {
     private var _steps as StepCounter;
     private var _clock as Clock;
     private var _sensors as SensorSource;
+    var history as History;
 
     private var _timer as Timer.Timer;
     private var _cueTimer as Timer.Timer;
@@ -52,6 +53,7 @@ class CapniaStateMachine {
     private var _pauseDist as Float = 0.0;
     private var _lastAlert as Number = 0;
     private var _sampleCount as Number = 0;
+    private var _spo2TailEnd as Number = 0;   // fin de la fenêtre SpO2 post-apnée
 
     // signature du dernier rendu (évite de reformater les chaînes inutilement)
     private var _lastSec as Number = -1;
@@ -62,7 +64,7 @@ class CapniaStateMachine {
 
     function initialize(model as CapniaModel, engine as ProtocolEngine, haptics as HapticManager,
                         session as SessionManager, steps as StepCounter,
-                        clock as Clock, sensors as SensorSource) {
+                        clock as Clock, sensors as SensorSource, hist as History) {
         _model = model;
         _engine = engine;
         _haptics = haptics;
@@ -70,6 +72,7 @@ class CapniaStateMachine {
         _steps = steps;
         _clock = clock;
         _sensors = sensors;
+        history = hist;
         _timer = new Timer.Timer();
         _cueTimer = new Timer.Timer();
         _tickCb = method(:onTick);
@@ -83,6 +86,9 @@ class CapniaStateMachine {
         _haptics.soundOn = _engine.params[P_SOUND] == 1;
         _model.resetSession();
         _session.start(proto);
+        _sensors.start(_model, usesPhysio(proto));
+        _model.rmssdBase = history.rmssdAvg();
+        _spo2TailEnd = 0;
         if (_engine.usesSteps()) { _steps.start(_engine.params[P_STEP_SRC] == 0); }
         paused = false;
         var now = _clock.now();
@@ -97,7 +103,17 @@ class CapniaStateMachine {
         _timer.stop();
         stopCue();
         _steps.stop();
+        _sensors.stop();
+        _model.rrMode = RR_OFF;
+        _session.setSessionMetrics(_model.sessionSpo2Min(), _model.rmssdPrep(), _model.respPrep());
         _session.finish(save);
+        if (save && _model.blkCount > 0) {
+            var best = 0;
+            for (var b = 0; b < _model.blkCount; b++) {
+                if (_model.blkTotalMs[b] > best) { best = _model.blkTotalMs[b]; }
+            }
+            _model.newRecord = history.record(_engine.proto, best / 1000, _model.rmssdPrep());
+        }
         paused = false;
         if (save) {
             state = STATE_SUMMARY;
@@ -140,7 +156,7 @@ class CapniaStateMachine {
         if (isActive()) { refresh(now); }
     }
 
-    //! Échantillonnage 1 Hz : FC, cadence, distance, vitesse.
+    //! Échantillonnage 1 Hz : FC, cadence, distance, vitesse, SpO2.
     private function sampleSensors(dtMs as Number) as Void {
         _sensors.sample(_model, self);
         var hr = _model.hr;
@@ -149,6 +165,18 @@ class CapniaStateMachine {
         _model.pushCad(cad);
         if (dtMs > 0) { _steps.onCadence(cad, dtMs); }
         if (isHold()) { _model.trackHoldHr(hr); }
+
+        var spo2 = _model.spo2;
+        if (spo2 > 0) {
+            _session.setSpo2(spo2);
+            var hold = isHold();
+            if (hold || _clock.now() < _spo2TailEnd) { _model.trackSpo2(spo2, hold); }
+        }
+        var resp = _model.respRate;
+        if (resp > 0) {
+            _session.setResp(resp);
+            _model.trackResp(resp);
+        }
 
         _sampleCount += 1;
         if (_cuePeriod > 0 && _sampleCount % 5 == 0) { updateCuePeriod(); }
@@ -274,6 +302,17 @@ class CapniaStateMachine {
         else if (s == STATE_RETENTION_STRUGGLE) { code = PHASE_STRUGGLE; }
         else if (s == STATE_RECOVERY_BREATH) { code = PHASE_RECOVERY; }
         _session.setPhase(code);
+        updateRrMode();
+    }
+
+    //! Fenêtre VFC : préparation = ventilation avant la 1re apnée ; rien en pause.
+    private function updateRrMode() as Void {
+        var mode = RR_OFF;
+        if (!paused) {
+            if (isHold()) { mode = RR_HOLD; }
+            else if (state == STATE_VENTILATION && _model.blkCount == 0) { mode = RR_PREP; }
+        }
+        _model.rrMode = mode;
     }
 
     //! Clôture du bloc : métriques Module B + lap FIT.
@@ -282,8 +321,10 @@ class CapniaStateMachine {
         var easy = _model.easyMs < 0 ? total : _model.easyMs;
         var steps = (_engine.segFlags[segIndex] & F_FRC) != 0 ? _model.segSteps : 0;
         _model.recordBlock(total, easy, steps, aborted);
+        _spo2TailEnd = now + SPO2_TAIL_MS;
         _session.lap(_model.contractions, _model.bradyDrop(),
-                     CapniaModel.struggleRatio(total, easy), steps);
+                     CapniaModel.struggleRatio(total, easy), steps,
+                     CapniaModel.rmssd(_model.holdSq, _model.holdN));
     }
 
     // =================================================================== Entrées
@@ -329,6 +370,7 @@ class CapniaStateMachine {
         _pauseAt = _clock.now();
         _pauseSteps = _model.stepTotal;
         _pauseDist = _model.distance;
+        updateRrMode();
         stopCue();
         _session.pause();
         WatchUi.requestUpdate();
@@ -341,11 +383,13 @@ class CapniaStateMachine {
         segStartTime += d;
         stateStartTime += d;
         holdStartTime += d;
+        if (_spo2TailEnd > 0) { _spo2TailEnd += d; }
         _lastSample = now;
         // les pas / mètres parcourus pendant la pause ne comptent pas
         _segStepAnchor += _model.stepTotal - _pauseSteps;
         _segDistAnchor += _model.distance - _pauseDist;
         paused = false;
+        updateRrMode();
         _session.resume();
         if ((_engine.segFlags[segIndex] & F_CUE44) != 0 && state == STATE_VENTILATION) { startCue(); }
         _dirty = true;
@@ -353,7 +397,7 @@ class CapniaStateMachine {
     }
 
     function summaryScroll(delta as Number) as Void {
-        var pages = _model.blkCount + 1;
+        var pages = _model.pageCount();
         summaryPage = (summaryPage + delta + pages) % pages;
         _model.buildSummary(summaryPage);
         WatchUi.requestUpdate();

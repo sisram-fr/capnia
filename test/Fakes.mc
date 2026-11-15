@@ -17,8 +17,15 @@ class FakeSensors extends SensorSource {
     var cad as Number = 0;
     var dist as Float = 0.0;
     var speed as Float = 0.0;
+    var spo2 as Number = 0;
+    var spo2Enabled as Boolean = false;
     function initialize() { SensorSource.initialize(); }
+    var resp as Number = 0;
+    function start(model as CapniaModel, on as Boolean) as Void { spo2Enabled = on; }
+    function stop() as Void { spo2Enabled = false; }
     function sample(model as CapniaModel, machine as CapniaStateMachine) as Void {
+        model.spo2 = spo2Enabled ? spo2 : 0;
+        model.respRate = spo2Enabled ? resp : 0;
         model.hr = hr;
         model.cadence = cad;
         model.distance = dist;
@@ -63,16 +70,29 @@ class FakeSession extends SessionManager {
     var resumes as Number = 0;
     var finished as Boolean = false;
     var saved as Boolean = false;
+    var spo2Samples as Number = 0;
+    var spo2Min as Number = 0;
+    var rmssdPrep as Number = 0;
+    var respPrep as Number = 0;
+    var respSamples as Number = 0;
+    var lapRmssd as Array<Number> = [] as Array<Number>;
 
     function initialize() { SessionManager.initialize(); }
     function isRecording() as Boolean { return started && !finished; }
     function start(p as Number) as Void { started = true; proto = p; }
     function setPhase(code as Number) as Void { phases.add(code); }
-    function lap(contractions as Number, drop as Number, ratio as Float, steps as Number) as Void {
+    function lap(contractions as Number, drop as Number, ratio as Float, steps as Number,
+                 rmssd as Number) as Void {
+        lapRmssd.add(rmssd);
         lapContr.add(contractions);
         lapDrop.add(drop);
         lapRatio.add(ratio);
         lapSteps.add(steps);
+    }
+    function setSpo2(v as Number) as Void { spo2Samples += 1; }
+    function setResp(v as Number) as Void { respSamples += 1; }
+    function setSessionMetrics(s as Number, r as Number, b as Number) as Void {
+        spo2Min = s; rmssdPrep = r; respPrep = b;
     }
     function pause() as Void { pauses += 1; }
     function resume() as Void { resumes += 1; }
@@ -87,6 +107,14 @@ class FakeSteps extends StepCounter {
     function stop() as Void { accelOk = false; }
 }
 
+//! Historique en mémoire seulement (pas de Storage entre les tests).
+(:test)
+class FakeHistory extends History {
+    var saves as Number = 0;
+    function initialize() { History.initialize(); }
+    function persist() as Void { saves += 1; }
+}
+
 //! Banc d'essai complet : automate réel + doublures. Le temps n'avance que via advance().
 (:test)
 class Rig {
@@ -97,6 +125,7 @@ class Rig {
     var steps as FakeSteps;
     var clock as FakeClock;
     var sensors as FakeSensors;
+    var history as FakeHistory;
     var machine as CapniaStateMachine;
 
     function initialize() {
@@ -109,7 +138,8 @@ class Rig {
         steps = new FakeSteps(model);
         clock = new FakeClock();
         sensors = new FakeSensors();
-        machine = new CapniaStateMachine(model, engine, haptics, session, steps, clock, sensors);
+        history = new FakeHistory();
+        machine = new CapniaStateMachine(model, engine, haptics, session, steps, clock, sensors, history);
         machine.autoTimers = false;
     }
 
@@ -125,6 +155,11 @@ class Rig {
 
     function addSteps(n as Number) as Void {
         model.stepTotal += n;
+    }
+
+    //! n intervalles R-R alternant a / b ms (RMSSD attendu = |a - b|).
+    function feedRr(a as Number, b as Number, n as Number) as Void {
+        for (var i = 0; i < n; i++) { model.addRr(i % 2 == 0 ? a : b); }
     }
 }
 

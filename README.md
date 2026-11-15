@@ -1,7 +1,7 @@
 # Capnia — Connect IQ Device App
 
 Tolérance hypercapnique, tables CO2/O2, analyse des contractions, apnées dynamiques FRC
-et séances running. Monkey C, `minApiLevel` 3.4.0, testé avec le SDK 9.3.0.
+et séances running. Monkey C, `minApiLevel` 3.3.0, testé avec le SDK 9.3.0.
 
 > Entraînement **à sec uniquement**. Jamais d'apnée seul dans l'eau.
 
@@ -18,8 +18,9 @@ SDK="$APPDATA/Garmin/ConnectIQ/Sdks/connectiq-sdk-win-9.3.0-2026-10-20-95888f262
 `.keys/developer_key.der` a été généré localement (RSA 4096, PKCS#8 DER). **Gardez-le** :
 il signe toutes les futures mises à jour sur le Connect IQ Store.
 
-Cibles (17) : Descent G1, G2, Mk2, Mk2S, Mk3 43/51 mm · epix 2 Pro 47 · fēnix 7 / 7 Pro / 8 47 ·
-Forerunner 255/265/955/965/970 · Venu 3 · vívoactive 5. `minApiLevel` 3.4.0 (pour les Descent Mk2/Mk2S/G1).
+Cibles (23) : Descent G1, G2, Mk2, Mk2S, Mk3 43/51 mm · epix 2 Pro 47 · fēnix 5 Plus / 5S Plus / 5X Plus ·
+fēnix 6 Pro / 6S Pro / 6X Pro · fēnix 7 / 7 Pro / 8 47 · Forerunner 255/265/955/965/970 · Venu 3 ·
+vívoactive 5. `minApiLevel` 3.3.0 (pour les fēnix 5 Plus, CIQ 3.3.3).
 RAM mesurée en simulateur : 46 Ko (Mk3), 55 Ko sur 92 Ko dispo (G1), 57 Ko (Mk2).
 
 Descent G1 : écran monochrome + sous-écran circulaire → rendu dédié (bandeau blanc/texte noir,
@@ -92,10 +93,11 @@ source/
 ├── CapniaApp.mc            entrée ; instancie une fois tous les singletons
 ├── CapniaModel.mc          données de séance, ring buffers, résultats par bloc, cache texte
 ├── CapniaView.mc           rendu 20/55/25 %, sparkline FC 60 s, glyphe Δ dessiné
-├── CapniaDelegate.mc       entrées + menus (protocole, paramètres, pause)
+├── CapniaDelegate.mc       entrées + menus (protocole, paramètres, pause, historique)
 ├── CapniaStateMachine.mc   6 états, transitions, sécurité, métronome 4:4
 ├── ProtocolEngine.mc       protocoles -> séquence de segments (tableaux parallèles)
-├── SessionManager.mc       ActivityRecording + 5 Developer Fields
+├── History.mc            records par protocole + ligne de base VFC (Storage)
+├── SessionManager.mc       ActivityRecording + 11 Developer Fields (dont SpO2, VFC, resp.)
 ├── HapticManager.mc        patterns de vibration / tons pré-alloués
 └── StepCounter.mc          (ajout) podomètre accéléromètre 25 Hz + repli cadence
 ```
@@ -142,3 +144,12 @@ callback accéléromètre sont alloués par le firmware, pas par l'app.
 3. Lisibilité AMOLED du bandeau coloré en plein soleil / en mode faible luminosité.
 4. Affichage des Developer Fields dans Garmin Connect (nécessite une install via le Store
    ou sideload + synchro).
+5. **SpO2 poignet** (tables CO2 / O2 / Max uniquement) : vérifier que `enableSensorType`
+   (`SENSOR_ONBOARD_PULSE_OXIMETRY`) fournit bien une valeur pendant la séance, la cadence
+   réelle de mise à jour, et que la fenêtre « apnée + 30 s » capte le creux retardé.
+   Le simulateur renvoie des valeurs aléatoires : non représentatif.
+6. **VFC (RMSSD)** : qualité des intervalles R-R du capteur optique au repos (une ceinture
+   cardio est bien plus fiable) ; taux de rejet du filtre (plage 300-2000 ms, saut <= 25 %).
+7. **Fréquence respiratoire** (`ActivityMonitor.Info.respirationRate`, API 3.3 : absente sur
+   fēnix 5 Plus, la ligne disparaît simplement) : vérifier qu'elle se met à jour pendant la séance.
+8. **RAM** : re-mesurer après l'ajout de SpO2 / VFC / historique (G1 : 55 Ko sur 92 avant).

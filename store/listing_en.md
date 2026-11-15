@@ -4,7 +4,7 @@
 Capnia – Freediving & Spearfishing Training
 
 ## Short description (tagline)
-Freediving & spearfishing dry training: CO2/O2 tables, contraction analysis, bradycardia biofeedback and FRC walking apneas.
+Freediving & spearfishing dry training: CO2/O2 tables, contraction analysis, bradycardia biofeedback, HRV, SpO2 and FRC walking apneas.
 
 ## Description
 
@@ -26,6 +26,17 @@ Freediving & spearfishing dry training: CO2/O2 tables, contraction analysis, bra
 • Real-time ΔHR (start − current) and minimum HR
 • 60-second heart-rate sparkline showing the dive reflex
 
+**PHYSIOLOGY (static tables)**
+• HRV (RMSSD) measured during preparation and compared with your last-7-session average: today's readiness before you push
+• HRV during each hold to follow the dive reflex kicking in
+• Wrist SpO2: lowest value during the hold and the 30 s after it (the sensor lags behind)
+• Average respiration rate during preparation
+• Everything on one PHYSIO page at the end of the session (depending on your watch's sensors)
+
+**HISTORY & PERSONAL BESTS**
+• Session count and best hold per protocol, available from the menu
+• "PB!" shown at the end of the session when you beat your record
+
 **DYNAMIC FRC APNEAS (walking apneas)**
 • Step-based sets: walk N steps → double vibration (passive exhale) → hold N steps on empty lungs → long vibration (breathe)
 • Heart-rate cut-off (default 165 bpm): the hold stops immediately if it is exceeded
@@ -39,11 +50,20 @@ Freediving & spearfishing dry training: CO2/O2 tables, contraction analysis, bra
 Short pulses at T-3, T-2, T-1, long vibration at T-0, continuous vibration at T+15 s of recovery to force safety breaths. LAP never exits a session by accident.
 
 **GARMIN CONNECT DATA**
-Each hold is saved as a lap with custom fields: phase, contraction count, bradycardia drop, struggle ratio and steps in apnea.
+Each hold is saved as a lap with custom fields: phase, contraction count, bradycardia drop, struggle ratio, steps in apnea and HRV. SpO2 and respiration-rate charts, plus preparation HRV and minimum SpO2 in the activity summary.
 
 Languages: English, Français, Italiano.
 
-⚠️ **SAFETY — DRY TRAINING ONLY.** Never practise breath-holding in or near water alone. Breath-hold training can cause loss of consciousness: always train seated or lying down for static holds, on safe ground for walking apneas, and stop at the first warning sign. Capnia is not a medical device and does not replace a qualified instructor or a buddy. Consult a doctor if you have any cardiovascular or respiratory condition.
+⚠️ **SAFETY — DRY TRAINING ONLY.** Never practise breath-holding in or near water alone. Breath-hold training can cause loss of consciousness: always train seated or lying down for static holds, on safe ground for walking apneas, and stop at the first warning sign. Capnia is not a medical device and does not replace a qualified instructor or a buddy. Consult a doctor if you have any cardiovascular or respiratory condition. Wrist SpO2 and HRV are indicative, lag behind reality, and must never be used as a safety indicator.
+
+## What's new (v1.1.0)
+• New watches: fēnix 5 Plus / 5S Plus / 5X Plus and fēnix 6 Pro / 6S Pro / 6X Pro
+• HRV (RMSSD) during preparation and each hold, with a 7-session baseline
+• Minimum SpO2 per hold (hold + 30 s window) and per session
+• Respiration rate during preparation (watch-dependent)
+• New PHYSIO page in the summary
+• History: sessions and personal bests per protocol, "PB!" on a new record
+• New FIT fields: SpO2, HRV and respiration rate
 
 ## What's new (v1.0.1)
 Fixed: the START button did nothing during a session on some watches. START now pauses the session and opens the menu (Resume / Finish / Discard). During a breath-hold, the first press ends the hold.
@@ -52,9 +72,9 @@ Fixed: the START button did nothing during a session on some watches. START now 
 First release: CO2/O2/Max tables, LAP contraction analysis, bradycardia biofeedback, FRC walking apneas, 3 running sessions, FIT developer fields, EN/FR/IT.
 
 ## Suggested keywords
-freediving, apnea, spearfishing, CO2 table, O2 table, breath hold, breathwork, bradycardia, dive reflex, hypoxic training, hypoventilation, walking apnea
+freediving, apnea, spearfishing, CO2 table, O2 table, breath hold, breathwork, bradycardia, dive reflex, hypoxic training, hypoventilation, walking apnea, HRV, SpO2, pulse ox, respiration rate
 
 ## Permissions (why the app needs them)
-- **Sensors**: heart rate (bradycardia) and accelerometer (step counting during walking apneas)
+- **Sensors**: heart rate and beat-to-beat intervals (bradycardia, HRV), pulse oximeter (SpO2, static tables only) and accelerometer (step counting during walking apneas)
 - **Activity recording / FIT**: saves your session and Capnia metrics to Garmin Connect
 - **Positioning (GPS)**: running sessions only (200 m distance and pace)
