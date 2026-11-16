@@ -18,9 +18,18 @@ SDK="$APPDATA/Garmin/ConnectIQ/Sdks/connectiq-sdk-win-9.3.0-2026-10-20-95888f262
 `.keys/developer_key.der` a été généré localement (RSA 4096, PKCS#8 DER). **Gardez-le** :
 il signe toutes les futures mises à jour sur le Connect IQ Store.
 
-Cibles (23) : Descent G1, G2, Mk2, Mk2S, Mk3 43/51 mm · epix 2 Pro 47 · fēnix 5 Plus / 5S Plus / 5X Plus ·
-fēnix 6 Pro / 6S Pro / 6X Pro · fēnix 7 / 7 Pro / 8 47 · Forerunner 255/265/955/965/970 · Venu 3 ·
-vívoactive 5. `minApiLevel` 3.3.0 (pour les fēnix 5 Plus, CIQ 3.3.3).
+Cibles (89 identifiants, liste complète dans `manifest.xml`) :
+- **fēnix** 5 Plus / 5S Plus / 5X Plus · 6 Pro / 6S Pro / 6X Pro · 7 / 7S / 7X (+ Pro, Pro sans Wi-Fi) ·
+  8 43 / 47 mm, 8 Pro, 8 Solar 47 / 51 mm · 9 43 / 47 mm, 9 Pro 43 / 47 / 51 mm, 9 Pro Solar 47 / 51 mm · fēnix E
+- **epix** (Gen 2), epix Pro 42 / 47 / 51 mm · **Enduro** 3 / 4 · **MARQ** Gen 1 (toute la gamme), Gen 2, Gen 3
+- **Descent** G1, G2, Mk2, Mk2S, Mk3 43 / 51 mm · **D2** Mach 1, Mach 2, Mach 2 Pro, Air X10
+- **Forerunner** 165 / 165 Music, 170 / 170 Music, 245 Music, 255 / 255 Music / 255S / 255S Music, 265 / 265S,
+  570 42 / 47 mm, 70, 745, 945 / 945 LTE, 955, 965, 970
+- **Venu** (1re gén.), 2 / 2 Plus / 2S, 3 / 3S, 4 41 / 45 mm · **vívoactive** 4 / 4S, 5, 6
+- **Instinct** 3 AMOLED 45 / 50 mm, Crossover AMOLED
+
+`minApiLevel` 3.3.0 (Forerunner 945, Venu, vívoactive 4 : CIQ 3.3.1 ; fēnix 5 Plus : 3.3.3).
+Icônes de lancement : `icons/<taille>` (30 à 70 px), taille de chaque montre lue dans le SDK.
 RAM mesurée en simulateur : 46 Ko (Mk3), 55 Ko sur 92 Ko dispo (G1), 57 Ko (Mk2).
 
 Descent G1 : écran monochrome + sous-écran circulaire → rendu dédié (bandeau blanc/texte noir,

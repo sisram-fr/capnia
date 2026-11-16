@@ -20,7 +20,7 @@ BG = (33, 33, 33)
 TEAL = (110, 178, 172)
 ICE = (205, 232, 246)
 
-ICON_SIZES = [40, 56, 60, 62, 65, 70]
+ICON_SIZES = [30, 35, 38, 40, 54, 56, 60, 61, 62, 65, 70]
 MARK_BOX = (1009, 346, 1744, 900)      # C + poumons (pixels de logo.jpg)
 FULL_BOX = (937, 346, 1816, 1163)      # marque + mot-symbole
 

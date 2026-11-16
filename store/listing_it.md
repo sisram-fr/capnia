@@ -52,12 +52,15 @@ Impulsi brevi a T-3, T-2, T-1, vibrazione lunga a T-0, vibrazione continua a T+1
 **DATI SU GARMIN CONNECT**
 Ogni apnea viene salvata come giro con campi dedicati: fase, numero di contrazioni, calo bradicardico, rapporto di lotta, passi in apnea e HRV. Grafici di SpO2 e frequenza respiratoria, HRV di preparazione e SpO2 minima nel riepilogo dell'attività.
 
+**COMPATIBILITÀ**
+Oltre 80 orologi Garmin: da fēnix 5 Plus a fēnix 9, epix, Enduro, MARQ, Descent, D2, Forerunner (da 165 a 970), Venu, vívoactive, Instinct AMOLED. SpO2, HRV e frequenza respiratoria secondo i sensori dell'orologio.
+
 Lingue: English, Français, Italiano.
 
 ⚠️ **SICUREZZA — SOLO ALLENAMENTO A SECCO.** Non praticare mai l'apnea da solo, né in acqua né vicino all'acqua. L'allenamento in apnea può causare perdita di coscienza: statiche da seduti o sdraiati, apnee camminando su terreno sicuro, interrompi al primo segnale di allarme. Capnia non è un dispositivo medico e non sostituisce un istruttore qualificato né un compagno. Consulta un medico in caso di patologie cardiovascolari o respiratorie. SpO2 e HRV misurate al polso sono indicative, in ritardo rispetto alla realtà, e non devono mai essere usate come indicatore di sicurezza.
 
 ## Novità (v1.1.0)
-• Nuovi orologi: fēnix 5 Plus / 5S Plus / 5X Plus e fēnix 6 Pro / 6S Pro / 6X Pro
+• 64 nuovi orologi (89 in totale): fēnix 5 Plus, 6 Pro, 7S / 7X, tutta la gamma fēnix 8 e 9, fēnix E; epix (Gen 2) ed epix Pro; Forerunner 165, 170, 245 Music, 255 Music / 255S, 265S, 570, 70, 745, 945; Venu 1ª gen., 2, 3S, 4; vívoactive 4 e 6; Enduro 3 / 4; MARQ; D2; Instinct 3 AMOLED e Crossover AMOLED
 • HRV (RMSSD) in preparazione e durante ogni apnea, con riferimento sulle ultime 7 sessioni
 • SpO2 minima per apnea (finestra apnea + 30 s) e per sessione
 • Frequenza respiratoria in preparazione (secondo l'orologio)

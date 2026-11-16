@@ -52,12 +52,15 @@ Impulsions courtes à T-3, T-2, T-1, vibration longue à T-0, vibration continue
 **DONNÉES DANS GARMIN CONNECT**
 Chaque apnée est enregistrée comme un tour avec des champs dédiés : phase, nombre de contractions, chute de bradycardie, ratio de lutte, pas en apnée et VFC. Courbes de SpO2 et de fréquence respiratoire, VFC de préparation et SpO2 minimale dans le résumé de l'activité.
 
+**COMPATIBILITÉ**
+Plus de 80 montres Garmin : fēnix 5 Plus à fēnix 9, epix, Enduro, MARQ, Descent, D2, Forerunner (165 à 970), Venu, vívoactive, Instinct AMOLED. SpO2, VFC et fréquence respiratoire selon les capteurs de la montre.
+
 Langues : English, Français, Italiano.
 
 ⚠️ **SÉCURITÉ — ENTRAÎNEMENT À SEC UNIQUEMENT.** Ne pratiquez jamais l'apnée seul, ni dans l'eau ni à proximité. L'entraînement en apnée peut provoquer une perte de connaissance : statiques assis ou allongé, apnées en marchant sur un terrain sûr, arrêt au moindre signe d'alerte. Capnia n'est pas un dispositif médical et ne remplace ni un moniteur qualifié ni un binôme. Consultez un médecin en cas de pathologie cardiovasculaire ou respiratoire. La SpO2 et la VFC mesurées au poignet sont indicatives, mesurées avec retard, et ne doivent jamais servir d'indicateur de sécurité.
 
 ## Nouveautés (v1.1.0)
-• Nouvelles montres : fēnix 5 Plus / 5S Plus / 5X Plus et fēnix 6 Pro / 6S Pro / 6X Pro
+• 64 nouvelles montres (89 au total) : fēnix 5 Plus, 6 Pro, 7S / 7X, toute la gamme fēnix 8 et 9, fēnix E ; epix (Gen 2) et epix Pro ; Forerunner 165, 170, 245 Music, 255 Music / 255S, 265S, 570, 70, 745, 945 ; Venu 1re gén., 2, 3S, 4 ; vívoactive 4 et 6 ; Enduro 3 / 4 ; MARQ ; D2 ; Instinct 3 AMOLED et Crossover AMOLED
 • VFC (RMSSD) en préparation et pendant chaque apnée, avec ligne de base sur 7 séances
 • SpO2 minimale par apnée (fenêtre apnée + 30 s) et sur la séance
 • Fréquence respiratoire en préparation (selon la montre)

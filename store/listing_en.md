@@ -52,12 +52,15 @@ Short pulses at T-3, T-2, T-1, long vibration at T-0, continuous vibration at T+
 **GARMIN CONNECT DATA**
 Each hold is saved as a lap with custom fields: phase, contraction count, bradycardia drop, struggle ratio, steps in apnea and HRV. SpO2 and respiration-rate charts, plus preparation HRV and minimum SpO2 in the activity summary.
 
+**COMPATIBILITY**
+80+ Garmin watches: fēnix 5 Plus to fēnix 9, epix, Enduro, MARQ, Descent, D2, Forerunner (165 to 970), Venu, vívoactive, Instinct AMOLED. SpO2, HRV and respiration rate depend on your watch's sensors.
+
 Languages: English, Français, Italiano.
 
 ⚠️ **SAFETY — DRY TRAINING ONLY.** Never practise breath-holding in or near water alone. Breath-hold training can cause loss of consciousness: always train seated or lying down for static holds, on safe ground for walking apneas, and stop at the first warning sign. Capnia is not a medical device and does not replace a qualified instructor or a buddy. Consult a doctor if you have any cardiovascular or respiratory condition. Wrist SpO2 and HRV are indicative, lag behind reality, and must never be used as a safety indicator.
 
 ## What's new (v1.1.0)
-• New watches: fēnix 5 Plus / 5S Plus / 5X Plus and fēnix 6 Pro / 6S Pro / 6X Pro
+• 64 new watches (89 in total): fēnix 5 Plus, 6 Pro, 7S / 7X, the whole fēnix 8 and 9 range, fēnix E; epix (Gen 2) and epix Pro; Forerunner 165, 170, 245 Music, 255 Music / 255S, 265S, 570, 70, 745, 945; Venu 1st gen, 2, 3S, 4; vívoactive 4 and 6; Enduro 3 / 4; MARQ; D2; Instinct 3 AMOLED and Crossover AMOLED
 • HRV (RMSSD) during preparation and each hold, with a 7-session baseline
 • Minimum SpO2 per hold (hold + 30 s window) and per session
 • Respiration rate during preparation (watch-dependent)
