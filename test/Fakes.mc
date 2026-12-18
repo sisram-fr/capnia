@@ -39,6 +39,7 @@ class FakeHaptics extends HapticManager {
     var events as Array<String> = [] as Array<String>;
     function initialize() { HapticManager.initialize(); }
     function countdown() as Void { events.add("countdown"); }
+    function warn(sec as Number) as Void { events.add("warn" + sec.toString()); }
     function phaseEnd() as Void { events.add("phaseEnd"); }
     function validate() as Void { events.add("validate"); }
     function tick() as Void { events.add("tick"); }
@@ -79,7 +80,8 @@ class FakeSession extends SessionManager {
 
     function initialize() { SessionManager.initialize(); }
     function isRecording() as Boolean { return started && !finished; }
-    function start(p as Number) as Void { started = true; proto = p; }
+    var physio as Boolean = false;
+    function start(p as Number, ph as Boolean, sp as Number) as Void { started = true; proto = p; physio = ph; }
     function setPhase(code as Number) as Void { phases.add(code); }
     function lap(contractions as Number, drop as Number, ratio as Float, steps as Number,
                  rmssd as Number) as Void {

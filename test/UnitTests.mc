@@ -354,3 +354,104 @@ function testHistoryRecordAndBaseline(logger as Test.Logger) as Boolean {
     T.eq(h.saves, 13, "persisté à chaque séance");
     return true;
 }
+
+// ------------------------------------------------------------------ Évolutions 1.2
+(:test)
+function testHoldAndRestUpTo10Min(logger as Test.Logger) as Boolean {
+    var e = new ProtocolEngine();
+    e.setParam(P_CO2_HOLD, 450);
+    T.eq(e.params[P_CO2_HOLD], 450, "apnée CO2 > 5 min acceptée");
+    e.setParam(P_O2_HOLD, 9999);
+    T.eq(e.params[P_O2_HOLD], 600, "borné à 10 min");
+    e.setParam(P_CO2_REST, 0);
+    T.eq(e.params[P_CO2_REST], 30, "borné au minimum");
+    T.eq(e.paramText(P_CO2_HOLD), "7:30", "affichage");
+    Application.Storage.deleteValue(STORAGE_KEY);
+    return true;
+}
+
+//! Éditeur ± : liste de valeurs complète, Oui/Non restent des bascules.
+(:test)
+function testPickerValues(logger as Test.Logger) as Boolean {
+    var e = new ProtocolEngine();
+    e.loadTexts();
+    T.eq(e.valueCount(P_CO2_REST), (600 - 30) / 15 + 1, "repos : 30 s à 10 min par 15 s");
+    T.eq(e.isToggle(P_SOUND), true, "sons : bascule");
+    T.eq(e.isToggle(P_STEP_SRC), true, "source pas : bascule");
+    T.eq(e.isToggle(P_CU_SPORT), false, "sport : éditeur");
+    T.eq(e.valueText(P_CU_HOLD, 0), "MAX", "apnée 0 = MAX");
+    T.eq(e.valueText(P_CU_HOLD, 45), "0:45", "apnée chronométrée");
+    return true;
+}
+
+(:test)
+function testCustomSequence(logger as Test.Logger) as Boolean {
+    var e = new ProtocolEngine();
+    e.params[P_CU_SPORT] = CU_BIKE;
+    e.params[P_CU_WARM] = 300;
+    e.params[P_CU_REPS] = 3;
+    e.params[P_CU_BREATH] = 60;
+    e.params[P_CU_HOLD] = 30;
+    e.params[P_CU_COOL] = 0;
+    e.build(PROTO_CUSTOM);
+    T.eq(e.segCount, 1 + 3 * 3, "échauffement + 3 x (respiration, apnée, accroche), sans retour au calme");
+    T.eq(e.blockTotal, 3, "3 apnées");
+    T.eq(e.segLabel[0], LBL_WARM, "échauffement");
+    T.eq(e.segTarget[0], 300, "5 min");
+    T.eq(e.segTarget[1], 60, "1re respiration complète");
+    T.eq(e.segLabel[1], LBL_BREATHING, "libellé dynamique");
+    T.eq(e.segTarget[4], 60 - RECOV_SEC, "respirations suivantes : accroche décomptée");
+    T.eq(e.segKind[2], KIND_HOLD, "apnée");
+    T.eq(e.segTarget[2], 30, "apnée 30 s");
+    T.eq(e.segFlags[2] & F_HR_STOP, F_HR_STOP, "disjoncteur FC en dynamique");
+    T.eq(e.segAux[2], e.params[P_HR_CAP], "seuil du disjoncteur");
+    T.eq(e.physio(), false, "pas de SpO2 en vélo");
+
+    e.params[P_CU_SPORT] = CU_STATIC;
+    e.params[P_CU_HOLD] = 0;
+    e.params[P_CU_WARM] = 0;
+    e.params[P_CU_COOL] = 120;
+    e.build(PROTO_CUSTOM);
+    T.eq(e.segCount, 3 * 3 + 1, "sans échauffement, avec retour au calme");
+    T.eq(e.segLabel[0], LBL_PREP, "statique : préparation");
+    T.eq(e.segEnd[1], END_OPEN, "apnée 0 = MAX (fin par START)");
+    T.eq(e.segFlags[1], F_STATIC, "statique : sparkline + ΔFC");
+    T.eq(e.physio(), true, "SpO2 en statique");
+
+    e.params[P_CU_REPS] = 12;
+    e.params[P_CU_WARM] = 1800;
+    e.build(PROTO_CUSTOM);
+    T.eq(e.segCount, 38, "capacité maximale");
+    Test.assertMessage(e.segCount <= MAX_SEG, "dans la limite MAX_SEG");
+    return true;
+}
+
+//! Réglages d'une version antérieure (moins de paramètres) conservés.
+(:test)
+function testLoadLegacyParams(logger as Test.Logger) as Boolean {
+    var stored = new Array<Application.Storage.ValueType>[19];
+    var d = new ProtocolEngine();
+    for (var i = 0; i < 19; i++) { stored[i] = d.params[i]; }
+    stored[P_CO2_HOLD] = 120;
+    Application.Storage.setValue(STORAGE_KEY, stored);
+    var e = new ProtocolEngine();
+    e.loadParams();
+    T.eq(e.params[P_CO2_HOLD], 120, "ancien réglage conservé");
+    T.eq(e.params[P_CU_REPS], 6, "nouveau paramètre au défaut");
+    Application.Storage.deleteValue(STORAGE_KEY);
+    return true;
+}
+
+(:test)
+function testLoadLegacyHistory(logger as Test.Logger) as Boolean {
+    Application.Storage.setValue(HIST_KEY, [1, 2, 3, 4, 5, 6, 7, 10, 20, 30, 40, 50, 60, 70]
+        as Array<Application.Storage.ValueType>);
+    var h = new History();
+    h.load();
+    T.eq(h.count[2], 3, "compteur repris (7 protocoles)");
+    T.eq(h.best[2], 30, "record repris");
+    T.eq(h.count[PROTO_CUSTOM], 0, "nouveau protocole vide");
+    Application.Storage.deleteValue(HIST_KEY);
+    Application.Storage.deleteValue(HRV_KEY);
+    return true;
+}

@@ -9,6 +9,7 @@ const PROTO_FRC = 3;
 const PROTO_RUN1 = 4;
 const PROTO_RUN2 = 5;
 const PROTO_RUN3 = 6;
+const PROTO_CUSTOM = 7;   // séance construite par l'utilisateur (vélo, machine...)
 
 // ---------------------------------------------------------------- Segments
 const KIND_VENT = 0;    // -> STATE_VENTILATION
@@ -27,6 +28,7 @@ const F_CAD_FLOOR = 8;  // tuteur de cadence (params[P_CAD_MIN])
 const F_CUE44 = 16;     // métronome ventilatoire 4:4
 const F_PRE_APNEA = 32; // segment distance terminé N foulées avant la fin (aux = N)
 const F_PACE = 64;      // afficher l'allure
+const F_HR_STOP = 128;  // disjoncteur FC pendant l'apnée (aux = seuil), sans sémantique FRC
 
 const MAX_SEG = 40;
 const RECOV_SEC = 15;   // respirations d'accroche : 15 s minimum
@@ -47,6 +49,8 @@ const LBL_NASAL = 11;
 const LBL_COOL = 12;
 const LBL_EASYRUN = 13;
 const LBL_WALKDEEP = 14;
+const LBL_BREATHING = 15;
+const LBL_HOLD = 16;
 
 // ---------------------------------------------------------------- Paramètres
 const P_CO2_HOLD = 0;
@@ -68,7 +72,21 @@ const P_EF_HR = 15;
 const P_CAD_MIN = 16;
 const P_STEP_SRC = 17;
 const P_SOUND = 18;
-const P_COUNT = 19;
+const P_CU_SPORT = 19;
+const P_CU_WARM = 20;
+const P_CU_REPS = 21;
+const P_CU_BREATH = 22;
+const P_CU_HOLD = 23;
+const P_CU_COOL = 24;
+const P_COUNT = 25;
+
+// Sport de la séance personnalisée (P_CU_SPORT)
+const CU_STATIC = 0;
+const CU_BIKE = 1;
+const CU_MACHINE = 2;
+const CU_ROWER = 3;
+const CU_RUN = 4;
+const CU_WALK = 5;
 
 const U_TIME = 0;
 const U_NUM = 1;
@@ -77,6 +95,9 @@ const U_BPM = 3;
 const U_SPM = 4;
 const U_BOOL = 5;
 const U_SRC = 6;
+const U_SPORT = 7;
+const U_HOLD = 8;      // durée, 0 = MAX (fin manuelle)
+const U_OPT_TIME = 9;  // durée, 0 = désactivé
 
 const STORAGE_KEY = "params";
 
@@ -99,12 +120,18 @@ class ProtocolEngine {
     var params as Array<Number>;
 
     // Définition des paramètres : défaut, min, max, pas, unité, nom
-    const P_DEF = [75, 120, 15, 7, 120, 60, 15, 5, 120, 40, 25, 8, 165, 6, 10, 140, 165, 0, 1];
-    const P_MIN = [30, 60, 5, 3, 60, 30, 5, 3, 30, 10, 10, 1, 120, 6, 4, 110, 150, 0, 0];
-    const P_MAX = [300, 300, 30, 12, 300, 300, 30, 10, 600, 100, 60, 12, 200, 8, 12, 170, 185, 1, 1];
-    const P_STP = [15, 15, 5, 1, 15, 15, 5, 1, 30, 5, 5, 1, 5, 1, 1, 5, 5, 1, 1];
+    // Apnées et repos jusqu'à 10 min (le plafond de 5 min bloquait les apnéistes confirmés).
+    const P_DEF = [75, 120, 15, 7, 120, 60, 15, 5, 120, 40, 25, 8, 165, 6, 10, 140, 165, 0, 1,
+                   CU_BIKE, 300, 6, 60, 30, 300];
+    const P_MIN = [30, 30, 5, 3, 30, 30, 5, 3, 30, 10, 10, 1, 120, 6, 4, 110, 150, 0, 0,
+                   0, 0, 1, 30, 0, 0];
+    const P_MAX = [600, 600, 60, 12, 600, 600, 60, 10, 600, 100, 60, 12, 200, 8, 12, 170, 185, 1, 1,
+                   CU_WALK, 1800, 12, 600, 600, 1800];
+    const P_STP = [15, 15, 5, 1, 15, 15, 5, 1, 30, 5, 5, 1, 5, 1, 1, 5, 5, 1, 1,
+                   1, 60, 1, 15, 5, 60];
     const P_UNIT = [U_TIME, U_TIME, U_TIME, U_NUM, U_TIME, U_TIME, U_TIME, U_NUM, U_TIME,
-                    U_STEPS, U_STEPS, U_NUM, U_BPM, U_NUM, U_NUM, U_BPM, U_SPM, U_SRC, U_BOOL];
+                    U_STEPS, U_STEPS, U_NUM, U_BPM, U_NUM, U_NUM, U_BPM, U_SPM, U_SRC, U_BOOL,
+                    U_SPORT, U_OPT_TIME, U_NUM, U_TIME, U_HOLD, U_OPT_TIME];
     // Textes localisés (chargés par loadTexts() au démarrage)
     var P_NAME as Array<String> = [] as Array<String>;
     var PROTO_NAME as Array<String> = [] as Array<String>;
@@ -119,7 +146,8 @@ class ProtocolEngine {
         [P_FRC_WALK, P_FRC_HOLD, P_FRC_REPS, P_HR_CAP, P_STEP_SRC, P_SOUND],
         [P_EF_HR, P_CAD_MIN, P_SOUND],
         [P_RUN2_REPS, P_HR_CAP, P_STEP_SRC, P_SOUND],
-        [P_RUN3_REPS, P_HR_CAP, P_STEP_SRC, P_SOUND]
+        [P_RUN3_REPS, P_HR_CAP, P_STEP_SRC, P_SOUND],
+        [P_CU_SPORT, P_CU_WARM, P_CU_REPS, P_CU_BREATH, P_CU_HOLD, P_CU_COOL, P_HR_CAP, P_SOUND]
     ];
 
 
@@ -145,8 +173,10 @@ class ProtocolEngine {
     // ---------------------------------------------------------------- Persistance
     function loadParams() as Void {
         var saved = Application.Storage.getValue(STORAGE_KEY);
-        if (saved instanceof Array && saved.size() == P_COUNT) {
-            for (var i = 0; i < P_COUNT; i++) {
+        // Taille <= P_COUNT acceptée : une version plus ancienne a moins de paramètres,
+        // les nouveaux gardent leur défaut sans perdre les réglages existants.
+        if (saved instanceof Array && saved.size() <= P_COUNT) {
+            for (var i = 0; i < saved.size(); i++) {
                 var v = saved[i];
                 if (v instanceof Number && v >= P_MIN[i] && v <= P_MAX[i]) { params[i] = v; }
             }
@@ -165,10 +195,34 @@ class ProtocolEngine {
         saveParams();
     }
 
+    //! Fixe une valeur (éditeur ±) : bornée et alignée sur le pas.
+    function setParam(p as Number, v as Number) as Void {
+        if (v < P_MIN[p]) { v = P_MIN[p]; }
+        if (v > P_MAX[p]) { v = P_MAX[p]; }
+        params[p] = v;
+        saveParams();
+    }
+
+    //! Nombre de valeurs possibles d'un paramètre (min, min + pas, ..., max).
+    function valueCount(p as Number) as Number {
+        return (P_MAX[p] - P_MIN[p]) / P_STP[p] + 1;
+    }
+
+    //! true : paramètre à 2 valeurs, basculé directement depuis le menu.
+    function isToggle(p as Number) as Boolean {
+        return valueCount(p) <= 2;
+    }
+
     function paramText(p as Number) as String {
-        var v = params[p];
+        return valueText(p, params[p]);
+    }
+
+    function valueText(p as Number, v as Number) as String {
         var u = P_UNIT[p];
         if (u == U_TIME) { return fmtTime(v); }
+        if (u == U_HOLD) { return v == 0 ? "MAX" : fmtTime(v); }
+        if (u == U_OPT_TIME) { return v == 0 ? tx(T_OFF) : fmtTime(v); }
+        if (u == U_SPORT) { return tx(T_SP_STATIC + v); }
         if (u == U_STEPS) { return v.toString() + " " + tx(T_UNIT_STEPS); }
         if (u == U_BPM) { return v.toString() + " bpm"; }
         if (u == U_SPM) { return v.toString() + " " + tx(T_UNIT_SPM); }
@@ -251,7 +305,43 @@ class ProtocolEngine {
                 add(KIND_RECOV, END_TIME, RECOV_SEC, LBL_HOOK, 0, 0);
                 if (i < n - 1) { add(KIND_VENT, END_TIME, 45 - RECOV_SEC, LBL_WALKDEEP, 0, 0); }
             }
+        } else if (p == PROTO_CUSTOM) {
+            buildCustom(hrCap);
         }
+    }
+
+    //! Séance personnalisée : [échauffement] + N x (respiration, apnée, accroche) + [retour au calme].
+    //! Statique : sparkline + ΔFC, comme les tables. Dynamique (vélo, machine...) : disjoncteur FC.
+    private function buildCustom(hrCap as Number) as Void {
+        var stat = params[P_CU_SPORT] == CU_STATIC;
+        var flags = stat ? F_STATIC : 0;
+        var holdFlags = stat ? F_STATIC : F_HR_STOP;
+        var holdAux = stat ? 0 : hrCap;
+        if (params[P_CU_WARM] > 0) { add(KIND_VENT, END_TIME, params[P_CU_WARM], LBL_WARM, flags, 0); }
+        var n = params[P_CU_REPS];
+        var hold = params[P_CU_HOLD];
+        for (var i = 0; i < n; i++) {
+            var breath = params[P_CU_BREATH];
+            if (i == 0) {
+                add(KIND_VENT, END_TIME, breath, stat ? LBL_PREP : LBL_BREATHING, flags, 0);
+            } else {
+                // l'accroche de 15 s fait partie du temps de respiration
+                add(KIND_VENT, END_TIME, breath - RECOV_SEC, stat ? LBL_REST : LBL_BREATHING, flags, 0);
+            }
+            if (hold > 0) {
+                add(KIND_HOLD, END_TIME, hold, LBL_HOLD, holdFlags, holdAux);
+            } else {
+                add(KIND_HOLD, END_OPEN, 0, LBL_HOLD, holdFlags, holdAux);
+            }
+            add(KIND_RECOV, END_TIME, RECOV_SEC, LBL_HOOK, flags, 0);
+        }
+        if (params[P_CU_COOL] > 0) { add(KIND_VENT, END_TIME, params[P_CU_COOL], LBL_COOL, flags, 0); }
+    }
+
+    //! SpO2 / VFC / respiration : apnée statique uniquement (le mouvement fausse la mesure optique).
+    function physio() as Boolean {
+        return proto == PROTO_CO2 || proto == PROTO_O2 || proto == PROTO_MAX
+            || (proto == PROTO_CUSTOM && params[P_CU_SPORT] == CU_STATIC);
     }
 
     //! Le 1er repos est une préparation complète ; les suivants incluent déjà

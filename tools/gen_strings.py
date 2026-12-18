@@ -99,6 +99,15 @@ MISC = [
     ("History", "History", "Historique", "Storico"),
     ("HistorySub", "Records & sessions", "Records & séances", "Record & sessioni"),
     ("NoHistory", "No session yet", "Aucune séance", "Nessuna sessione"),
+    ("TapHint", "TAP = contraction", "TAP = contraction", "TAP = contrazione"),
+    ("Off", "Off", "Non", "No"),
+    # Sports de la séance personnalisée (ordre = CU_* de ProtocolEngine)
+    ("SpStatic", "Static", "Statique", "Statica"),
+    ("SpBike", "Bike", "Vélo", "Bici"),
+    ("SpMachine", "Cardio machine", "Machine cardio", "Macchina cardio"),
+    ("SpRower", "Rower", "Rameur", "Vogatore"),
+    ("SpRun", "Run", "Course", "Corsa"),
+    ("SpWalk", "Walk", "Marche", "Camminata"),
 ]
 
 # Libellés de segments -> index LBL_* de ProtocolEngine (ordre impératif)
@@ -118,6 +127,8 @@ LABELS = [
     ("LblCool", "COOL-DOWN", "RETOUR CALME", "DEFATICAMENTO"),
     ("LblEasyRun", "EASY JOG", "FOOTING SOUPLE", "CORSA LENTA"),
     ("LblWalkDeep", "SLOW WALK", "MARCHE LENTE", "CAMMINATA LENTA"),
+    ("LblBreathing", "BREATHING", "RESPIRATION", "RESPIRAZIONE"),
+    ("LblHold", "APNEA", "APNÉE", "APNEA"),
 ]
 
 # Noms de paramètres -> index P_* (ordre impératif)
@@ -141,6 +152,12 @@ PARAMS = [
     ("PCadMin", "Min cadence", "Cadence min", "Cadenza min"),
     ("PStepSrc", "Step source", "Source pas", "Fonte passi"),
     ("PSound", "Sounds", "Sons", "Suoni"),
+    ("PCuSport", "Sport", "Sport", "Sport"),
+    ("PCuWarm", "Warm-up", "Échauffement", "Riscaldamento"),
+    ("PCuReps", "Reps", "Répétitions", "Ripetizioni"),
+    ("PCuBreath", "Breathing", "Respiration", "Respirazione"),
+    ("PCuHold", "Hold", "Apnée", "Apnea"),
+    ("PCuCool", "Cool-down", "Retour au calme", "Defaticamento"),
 ]
 
 # Protocoles -> index PROTO_* (ordre impératif)
@@ -152,6 +169,7 @@ PROTO_NAMES = [
     ("NRun1", "S1 Cadence Z2", "S1 Cadence EF", "S1 Cadenza Z2"),
     ("NRun2", "S2 Hypovent.", "S2 Hypoventil.", "S2 Ipoventil."),
     ("NRun3", "S3 FRC run", "S3 FRC footing", "S3 FRC corsa"),
+    ("NCustom", "Custom", "Personnalisé", "Personalizzato"),
 ]
 PROTO_DESCS = [
     ("DCo2", "Decreasing rest", "Repos dégressif", "Recupero decresc."),
@@ -161,6 +179,7 @@ PROTO_DESCS = [
     ("DRun1", "40 min, 168-172 spm", "40 min, 168-172", "40 min, 168-172"),
     ("DRun2", "6-8 x 200m 4:4", "6-8 x 200m 4:4", "6-8 x 200m 4:4"),
     ("DRun3", "10 x 25 steps", "10 x 25 pas", "10 x 25 passi"),
+    ("DCustom", "Bike, machine...", "Vélo, machine...", "Bici, macchine..."),
 ]
 
 GROUPS = [APP, MISC, LABELS, PARAMS, PROTO_NAMES, PROTO_DESCS]

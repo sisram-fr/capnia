@@ -8,7 +8,8 @@ const COL_EASY = 0x00AA00;      // vert
 const COL_STRUGGLE = 0xDD0000;  // rouge
 const COL_RECOV = 0xFFAA00;     // ambre
 const COL_NEUTRAL = 0x555555;
-const COL_SPARK = 0x00AAFF;
+const COL_HR = 0xFF3333;        // FC : cœur + courbe (même couleur)
+const COL_SPO2 = 0x00AAFF;      // SpO2 : poumons + valeur
 const COL_REF = 0x555555;
 
 //! Rendu 3 segments verticaux : en-tête 20 % / centre 55 % / pied 25 %.
@@ -265,24 +266,32 @@ class CapniaView extends WatchUi.View {
     private function drawHeart(dc as Graphics.Dc, x as Number, cy as Number, s as Number) as Void {
         var top = cy - s / 2;
         var r = s / 4 + 1;
-        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_STRUGGLE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_HR, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x + s / 4, top + r, r);
         dc.fillCircle(x + s - s / 4, top + r, r);
         dc.fillPolygon([[x - 1, top + r + 1], [x + s + 1, top + r + 1], [x + s / 2, top + s]]);
     }
 
-    //! Goutte (SpO2) : pointe en haut, panse ronde en bas.
-    private function drawDrop(dc as Graphics.Dc, x as Number, cy as Number, s as Number) as Void {
+    //! Poumons (SpO2) : trachée + deux lobes. (Une goutte évoquait l'eau, pas l'oxygène.)
+    private function drawLungs(dc as Graphics.Dc, x as Number, cy as Number, s as Number) as Void {
         var top = cy - s / 2;
-        var r = s * 36 / 100;
         var cx = x + s / 2;
-        var cyc = top + s - r;
-        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_SPARK, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cyc, r);
-        dc.fillPolygon([[cx, top - 1], [cx - r, cyc], [cx + r, cyc]]);
+        var lw = s * 22 / 100;                 // demi-largeur d'un lobe
+        var lh = s * 36 / 100;                 // demi-hauteur d'un lobe
+        var ly = top + s - lh;                 // centre vertical des lobes
+        var gap = s / 10 + 1;                  // demi-écart entre les lobes
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_SPO2, Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(cx - gap - lw, ly, lw, lh);
+        dc.fillEllipse(cx + gap + lw, ly, lw, lh);
+        var pw = s / 8 < 1 ? 1 : s / 8;
+        dc.setPenWidth(pw);
+        dc.drawLine(cx, top - 1, cx, ly - lh / 2);                 // trachée
+        dc.drawLine(cx, ly - lh / 2, cx - gap - lw / 2, ly - lh / 3); // bronches
+        dc.drawLine(cx, ly - lh / 2, cx + gap + lw / 2, ly - lh / 3);
+        dc.setPenWidth(1);
     }
 
-    //! Pied à 3 colonnes « ♥72   💧97%   Δ12 » sur la corde utile de l'écran rond.
+    //! Pied à 3 colonnes « ♥72   (poumons)97%   Δ12 » sur la corde utile de l'écran rond.
     //! Polices réduites par paliers jusqu'à ce que la rangée tienne.
     private function drawFootRow(dc as Graphics.Dc, hrCol as Number) as Void {
         var m = _model;
@@ -315,8 +324,8 @@ class CapniaView extends WatchUi.View {
         dc.setColor(hrCol, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x + hi + ICON_GAP, _yFoot, hrF, m.strLeft, j);
         x += hw + gap;
-        drawDrop(dc, x, _yFoot, oi);
-        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_SPARK, Graphics.COLOR_TRANSPARENT);
+        drawLungs(dc, x, _yFoot, oi);
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_SPO2, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x + oi + ICON_GAP, _yFoot, oxF, m.strSpo2, j);
         x += ow + gap;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -331,7 +340,7 @@ class CapniaView extends WatchUi.View {
         dc.drawText(x, _yFoot, rF, m.strRight, j);
     }
 
-    //! Courbe FC glissante 60 s. Pendant l'apnée, ligne de référence = FC_start.
+    //! Courbe FC glissante 60 s (rouge, comme le cœur). Pendant l'apnée, ligne de référence = FC_start.
     private function drawSparkline(dc as Graphics.Dc) as Void {
         var m = _model;
         var n = m.hrCount;
@@ -359,7 +368,7 @@ class CapniaView extends WatchUi.View {
             dc.drawLine(_spX0, ry, _spX1, ry);
         }
 
-        dc.setColor(COL_SPARK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(_mono ? Graphics.COLOR_WHITE : COL_HR, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         // aligné à droite : le plus récent au bord droit
         var px = _spX1 - (n - 1) * wdt / (HR_BUF - 1);

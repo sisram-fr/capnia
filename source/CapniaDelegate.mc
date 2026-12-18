@@ -1,29 +1,43 @@
 import Toybox.Lang;
+import Toybox.Graphics;
 import Toybox.System;
+import Toybox.Timer;
 import Toybox.WatchUi;
+
+const SELECT_DEFER_MS = 150;   // délai d'arbitrage tap écran / bouton START
+const TAP_WINDOW_MS = 400;
 
 //! Entrées physiques.
 //!   START (KEY_ENTER)      : IDLE -> menu ; apnée -> fin d'apnée ; sinon -> pause
 //!   BACK/LAP (ESC / LAP)   : apnée -> contraction ; ventilation -> phase suivante
 //!                            (jamais de sortie involontaire pendant une séance)
 //!   UP / DOWN              : pages du récapitulatif
-//! Les taps écran sont ignorés pendant la séance (mains mouillées, yeux fermés).
+//!   Tap écran              : apnée -> contraction ; ignoré ailleurs en séance
+//!
+//! Selon le firmware, un tap écran peut aussi produire le behavior « select » (= START),
+//! avant ou après onTap. En séance, onSelect est donc différé de 150 ms : s'il coïncide
+//! avec un tap (dans un sens ou dans l'autre), c'est un tap et la séance n'est pas touchée.
 class CapniaDelegate extends WatchUi.BehaviorDelegate {
 
     private var _machine as CapniaStateMachine;
     private var _engine as ProtocolEngine;
     private var _lastKeyAt as Number = -1000;
+    private var _lastTapAt as Number = -1000;
+    private var _selectPending as Boolean = false;
+    private var _selTimer as Timer.Timer;
 
     function initialize(machine as CapniaStateMachine, engine as ProtocolEngine) {
         BehaviorDelegate.initialize();
         _machine = machine;
         _engine = engine;
+        _selTimer = new Timer.Timer();
     }
 
     function onKey(evt as WatchUi.KeyEvent) as Boolean {
         var k = evt.getKey();
         var handled = false;
         if (k == WatchUi.KEY_ENTER) {
+            cancelPendingSelect();      // vrai bouton : le select différé éventuel est le même appui
             handled = handleStart();
         } else if (k == WatchUi.KEY_ESC || k == WatchUi.KEY_LAP) {
             handled = handleBack();
@@ -38,11 +52,32 @@ class CapniaDelegate extends WatchUi.BehaviorDelegate {
 
     // Repli « behavior » (selon le firmware, le behavior peut précéder onKey,
     // et START n'arrive alors QUE par ici) : anti-doublon si onKey vient déjà
-    // de traiter la même pression. Les taps écran sont filtrés en amont par
-    // onTap (consommés en séance), donc ce qui arrive ici est le bouton START.
+    // de traiter la même pression. En séance, un tap écran peut aussi arriver
+    // ici : décision différée (voir l'en-tête de classe).
     function onSelect() as Boolean {
         if (recentlyHandled()) { return true; }
-        return handleStart();
+        if (!_machine.isActive()) { return handleStart(); }
+        if (System.getTimer() - _lastTapAt < TAP_WINDOW_MS) { return true; }   // tap déjà traité
+        if (!_selectPending) {
+            _selectPending = true;
+            _selTimer.start(method(:onSelectTimeout), SELECT_DEFER_MS, false);
+        }
+        return true;
+    }
+
+    function onSelectTimeout() as Void {
+        if (!_selectPending) { return; }
+        _selectPending = false;
+        if (System.getTimer() - _lastTapAt < TAP_WINDOW_MS) { return; }
+        _lastKeyAt = System.getTimer();
+        handleStart();
+    }
+
+    private function cancelPendingSelect() as Void {
+        if (_selectPending) {
+            _selectPending = false;
+            _selTimer.stop();
+        }
     }
 
     function onBack() as Boolean {
@@ -56,7 +91,11 @@ class CapniaDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
-        return _machine.isActive();
+        if (!_machine.isActive()) { return false; }
+        _lastTapAt = System.getTimer();
+        cancelPendingSelect();
+        _machine.onTap();
+        return true;
     }
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
@@ -106,6 +145,8 @@ class CapniaDelegate extends WatchUi.BehaviorDelegate {
                                               _engine.PROTO_DESC[p] as String, p, null));
         }
         menu.addItem(new WatchUi.MenuItem(tx(T_RUNNING), tx(T_RUNNING_SUB), :running, null));
+        menu.addItem(new WatchUi.MenuItem(_engine.PROTO_NAME[PROTO_CUSTOM] as String,
+                                          _engine.PROTO_DESC[PROTO_CUSTOM] as String, PROTO_CUSTOM, null));
         menu.addItem(new WatchUi.MenuItem(tx(T_HISTORY), tx(T_HISTORY_SUB), :history, null));
         WatchUi.pushView(menu, new ProtocolMenuDelegate(_machine, _engine, 1), WatchUi.SLIDE_UP);
     }
@@ -169,7 +210,7 @@ class ProtocolMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-//! Paramétrage : chaque sélection incrémente la valeur de façon cyclique.
+//! Paramétrage : Oui/Non basculé directement, autres valeurs dans un éditeur ± (Picker).
 class ConfigMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     private var _machine as CapniaStateMachine;
@@ -192,9 +233,74 @@ class ConfigMenuDelegate extends WatchUi.Menu2InputDelegate {
             _machine.startProtocol(_proto);
             return;
         }
-        _engine.cycleParam(id);
-        item.setSubLabel(_engine.paramText(id));
-        WatchUi.requestUpdate();
+        if (_engine.isToggle(id)) {
+            _engine.cycleParam(id);
+            item.setSubLabel(_engine.paramText(id));
+            WatchUi.requestUpdate();
+            return;
+        }
+        WatchUi.pushView(new WatchUi.Picker({
+                :title => new WatchUi.Text({:text => _engine.P_NAME[id] as String,
+                    :locX => WatchUi.LAYOUT_HALIGN_CENTER, :locY => WatchUi.LAYOUT_VALIGN_BOTTOM,
+                    :color => Graphics.COLOR_WHITE}),
+                :pattern => [new ParamFactory(_engine, id)],
+                :defaults => [(_engine.params[id] - _engine.P_MIN[id]) / _engine.P_STP[id]]
+            }), new ParamPickerDelegate(_engine, id, item), WatchUi.SLIDE_LEFT);
+    }
+}
+
+//! Valeurs d'un paramètre : min, min + pas, ..., max (UP / DOWN ou glisser, dans les deux sens).
+class ParamFactory extends WatchUi.PickerFactory {
+
+    private var _engine as ProtocolEngine;
+    private var _p as Number;
+
+    function initialize(engine as ProtocolEngine, p as Number) {
+        PickerFactory.initialize();
+        _engine = engine;
+        _p = p;
+    }
+
+    function getSize() as Number { return _engine.valueCount(_p); }
+
+    function getValue(index as Number) as Object? {
+        return _engine.P_MIN[_p] + index * _engine.P_STP[_p];
+    }
+
+    function getDrawable(index as Number, selected as Boolean) as WatchUi.Drawable? {
+        return new WatchUi.Text({
+            :text => _engine.valueText(_p, getValue(index) as Number),
+            :color => selected ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY,
+            :font => Graphics.FONT_MEDIUM,
+            :locX => WatchUi.LAYOUT_HALIGN_CENTER,
+            :locY => WatchUi.LAYOUT_VALIGN_CENTER
+        });
+    }
+}
+
+class ParamPickerDelegate extends WatchUi.PickerDelegate {
+
+    private var _engine as ProtocolEngine;
+    private var _p as Number;
+    private var _item as WatchUi.MenuItem;
+
+    function initialize(engine as ProtocolEngine, p as Number, item as WatchUi.MenuItem) {
+        PickerDelegate.initialize();
+        _engine = engine;
+        _p = p;
+        _item = item;
+    }
+
+    function onAccept(values as Array) as Boolean {
+        _engine.setParam(_p, values[0] as Number);
+        _item.setSubLabel(_engine.paramText(_p));
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        return true;
+    }
+
+    function onCancel() as Boolean {
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        return true;
     }
 }
 

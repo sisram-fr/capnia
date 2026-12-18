@@ -76,6 +76,14 @@
     <string id="History">Historique</string>
     <string id="HistorySub">Records &amp; séances</string>
     <string id="NoHistory">Aucune séance</string>
+    <string id="TapHint">TAP = contraction</string>
+    <string id="Off">Non</string>
+    <string id="SpStatic">Statique</string>
+    <string id="SpBike">Vélo</string>
+    <string id="SpMachine">Machine cardio</string>
+    <string id="SpRower">Rameur</string>
+    <string id="SpRun">Course</string>
+    <string id="SpWalk">Marche</string>
     <string id="LblPrep">PRÉPARATION</string>
     <string id="LblRest">REPOS</string>
     <string id="LblCo2">TABLE CO2</string>
@@ -91,6 +99,8 @@
     <string id="LblCool">RETOUR CALME</string>
     <string id="LblEasyRun">FOOTING SOUPLE</string>
     <string id="LblWalkDeep">MARCHE LENTE</string>
+    <string id="LblBreathing">RESPIRATION</string>
+    <string id="LblHold">APNÉE</string>
     <string id="PHold">Apnée</string>
     <string id="PRest0">Repos initial</string>
     <string id="PRestDec">Repos -</string>
@@ -110,6 +120,12 @@
     <string id="PCadMin">Cadence min</string>
     <string id="PStepSrc">Source pas</string>
     <string id="PSound">Sons</string>
+    <string id="PCuSport">Sport</string>
+    <string id="PCuWarm">Échauffement</string>
+    <string id="PCuReps">Répétitions</string>
+    <string id="PCuBreath">Respiration</string>
+    <string id="PCuHold">Apnée</string>
+    <string id="PCuCool">Retour au calme</string>
     <string id="NCo2">Table CO2</string>
     <string id="NO2">Table O2</string>
     <string id="NMax">Max Hold</string>
@@ -117,6 +133,7 @@
     <string id="NRun1">S1 Cadence EF</string>
     <string id="NRun2">S2 Hypoventil.</string>
     <string id="NRun3">S3 FRC footing</string>
+    <string id="NCustom">Personnalisé</string>
     <string id="DCo2">Repos dégressif</string>
     <string id="DO2">Apnée progressive</string>
     <string id="DMax">PB + contractions</string>
@@ -124,4 +141,5 @@
     <string id="DRun1">40 min, 168-172</string>
     <string id="DRun2">6-8 x 200m 4:4</string>
     <string id="DRun3">10 x 25 pas</string>
+    <string id="DCustom">Vélo, machine...</string>
 </strings>

@@ -1,5 +1,6 @@
 import Toybox.Application;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 //! Point d'entrée. Tous les objets longue durée (modèle, moteur, haptique,
@@ -33,6 +34,7 @@ class CapniaApp extends Application.AppBase {
         engine.loadParams();
         history.load();
         haptics.soundOn = engine.params[P_SOUND] == 1;
+        machine.touch = System.getDeviceSettings().isTouchScreen;
     }
 
     //! Fermeture inattendue (batterie, sortie forcée) : on sauvegarde ce qui a été enregistré.

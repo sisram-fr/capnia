@@ -59,6 +59,14 @@ Languages: English, Français, Italiano.
 
 ⚠️ **SAFETY — DRY TRAINING ONLY.** Never practise breath-holding in or near water alone. Breath-hold training can cause loss of consciousness: always train seated or lying down for static holds, on safe ground for walking apneas, and stop at the first warning sign. Capnia is not a medical device and does not replace a qualified instructor or a buddy. Consult a doctor if you have any cardiovascular or respiratory condition. Wrist SpO2 and HRV are indicative, lag behind reality, and must never be used as a safety indicator.
 
+## What's new (v1.2.0)
+• Holds and rests up to 10 minutes (was 5)
+• New value editor: scroll up or down (UP/DOWN or swipe) instead of cycling through every value
+• Touchscreen watches: tap the screen during a hold to log a contraction (the session is no longer interrupted)
+• Pre-hold alerts with distinct sounds and vibrations at 30 s, 20 s and 10 s, then a beep each second from 5 s
+• HR curve now red like the heart icon; SpO2 shown with a lungs icon
+• New "Custom" session: warm-up, reps, breathing time, hold (or MAX), cool-down, for bike, cardio machine, rower, run, walk or static, with an HR cut-off for dynamic holds
+
 ## What's new (v1.1.0)
 • 64 new watches (89 in total): fēnix 5 Plus, 6 Pro, 7S / 7X, the whole fēnix 8 and 9 range, fēnix E; epix (Gen 2) and epix Pro; Forerunner 165, 170, 245 Music, 255 Music / 255S, 265S, 570, 70, 745, 945; Venu 1st gen, 2, 3S, 4; vívoactive 4 and 6; Enduro 3 / 4; MARQ; D2; Instinct 3 AMOLED and Crossover AMOLED
 • HRV (RMSSD) during preparation and each hold, with a 7-session baseline

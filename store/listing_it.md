@@ -59,6 +59,14 @@ Lingue: English, Français, Italiano.
 
 ⚠️ **SICUREZZA — SOLO ALLENAMENTO A SECCO.** Non praticare mai l'apnea da solo, né in acqua né vicino all'acqua. L'allenamento in apnea può causare perdita di coscienza: statiche da seduti o sdraiati, apnee camminando su terreno sicuro, interrompi al primo segnale di allarme. Capnia non è un dispositivo medico e non sostituisce un istruttore qualificato né un compagno. Consulta un medico in caso di patologie cardiovascolari o respiratorie. SpO2 e HRV misurate al polso sono indicative, in ritardo rispetto alla realtà, e non devono mai essere usate come indicatore di sicurezza.
 
+## Novità (v1.2.0)
+• Apnee e recuperi fino a 10 minuti (invece di 5)
+• Nuovo editor dei valori: si sale o si scende (SU/GIÙ o scorrimento) invece di fare tutto il giro
+• Orologi touch: un tocco sullo schermo durante l'apnea registra una contrazione (la sessione non viene più interrotta)
+• Avvisi prima dell'apnea con suoni e vibrazioni distinti a 30 s, 20 s e 10 s, poi un bip al secondo da 5 s
+• Curva FC rossa come l'icona del cuore; SpO2 con icona dei polmoni
+• Nuova sessione «Personalizzato»: riscaldamento, ripetizioni, tempo di respirazione, apnea (o MAX), defaticamento, per bici, macchina cardio, vogatore, corsa, camminata o statica, con soglia stop FC nelle apnee dinamiche
+
 ## Novità (v1.1.0)
 • 64 nuovi orologi (89 in totale): fēnix 5 Plus, 6 Pro, 7S / 7X, tutta la gamma fēnix 8 e 9, fēnix E; epix (Gen 2) ed epix Pro; Forerunner 165, 170, 245 Music, 255 Music / 255S, 265S, 570, 70, 745, 945; Venu 1ª gen., 2, 3S, 4; vívoactive 4 e 6; Enduro 3 / 4; MARQ; D2; Instinct 3 AMOLED e Crossover AMOLED
 • HRV (RMSSD) in preparazione e durante ogni apnea, con riferimento sulle ultime 7 sessioni

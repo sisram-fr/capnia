@@ -76,6 +76,14 @@
     <string id="History">History</string>
     <string id="HistorySub">Records &amp; sessions</string>
     <string id="NoHistory">No session yet</string>
+    <string id="TapHint">TAP = contraction</string>
+    <string id="Off">Off</string>
+    <string id="SpStatic">Static</string>
+    <string id="SpBike">Bike</string>
+    <string id="SpMachine">Cardio machine</string>
+    <string id="SpRower">Rower</string>
+    <string id="SpRun">Run</string>
+    <string id="SpWalk">Walk</string>
     <string id="LblPrep">PREPARATION</string>
     <string id="LblRest">REST</string>
     <string id="LblCo2">CO2 TABLE</string>
@@ -91,6 +99,8 @@
     <string id="LblCool">COOL-DOWN</string>
     <string id="LblEasyRun">EASY JOG</string>
     <string id="LblWalkDeep">SLOW WALK</string>
+    <string id="LblBreathing">BREATHING</string>
+    <string id="LblHold">APNEA</string>
     <string id="PHold">Hold</string>
     <string id="PRest0">Initial rest</string>
     <string id="PRestDec">Rest -</string>
@@ -110,6 +120,12 @@
     <string id="PCadMin">Min cadence</string>
     <string id="PStepSrc">Step source</string>
     <string id="PSound">Sounds</string>
+    <string id="PCuSport">Sport</string>
+    <string id="PCuWarm">Warm-up</string>
+    <string id="PCuReps">Reps</string>
+    <string id="PCuBreath">Breathing</string>
+    <string id="PCuHold">Hold</string>
+    <string id="PCuCool">Cool-down</string>
     <string id="NCo2">CO2 Table</string>
     <string id="NO2">O2 Table</string>
     <string id="NMax">Max Hold</string>
@@ -117,6 +133,7 @@
     <string id="NRun1">S1 Cadence Z2</string>
     <string id="NRun2">S2 Hypovent.</string>
     <string id="NRun3">S3 FRC run</string>
+    <string id="NCustom">Custom</string>
     <string id="DCo2">Decreasing rest</string>
     <string id="DO2">Increasing hold</string>
     <string id="DMax">PB + contractions</string>
@@ -124,4 +141,5 @@
     <string id="DRun1">40 min, 168-172 spm</string>
     <string id="DRun2">6-8 x 200m 4:4</string>
     <string id="DRun3">10 x 25 steps</string>
+    <string id="DCustom">Bike, machine...</string>
 </strings>

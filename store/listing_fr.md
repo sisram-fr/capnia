@@ -59,6 +59,14 @@ Langues : English, Français, Italiano.
 
 ⚠️ **SÉCURITÉ — ENTRAÎNEMENT À SEC UNIQUEMENT.** Ne pratiquez jamais l'apnée seul, ni dans l'eau ni à proximité. L'entraînement en apnée peut provoquer une perte de connaissance : statiques assis ou allongé, apnées en marchant sur un terrain sûr, arrêt au moindre signe d'alerte. Capnia n'est pas un dispositif médical et ne remplace ni un moniteur qualifié ni un binôme. Consultez un médecin en cas de pathologie cardiovasculaire ou respiratoire. La SpO2 et la VFC mesurées au poignet sont indicatives, mesurées avec retard, et ne doivent jamais servir d'indicateur de sécurité.
 
+## Nouveautés (v1.2.0)
+• Apnées et repos jusqu'à 10 minutes (au lieu de 5)
+• Nouvel éditeur de valeurs : on monte ou on descend (HAUT/BAS ou glisser) au lieu de faire tout le tour
+• Montres tactiles : un tap sur l'écran pendant l'apnée enregistre une contraction (la séance n'est plus interrompue)
+• Alertes avant l'apnée, sons et vibrations distincts à 30 s, 20 s et 10 s, puis un bip par seconde dès 5 s
+• Courbe FC en rouge comme l'icône cœur ; SpO2 affichée avec une icône poumons
+• Nouvelle séance « Personnalisé » : échauffement, répétitions, temps de respiration, apnée (ou MAX), retour au calme, pour vélo, machine cardio, rameur, course, marche ou statique, avec disjoncteur FC en dynamique
+
 ## Nouveautés (v1.1.0)
 • 64 nouvelles montres (89 au total) : fēnix 5 Plus, 6 Pro, 7S / 7X, toute la gamme fēnix 8 et 9, fēnix E ; epix (Gen 2) et epix Pro ; Forerunner 165, 170, 245 Music, 255 Music / 255S, 265S, 570, 70, 745, 945 ; Venu 1re gén., 2, 3S, 4 ; vívoactive 4 et 6 ; Enduro 3 / 4 ; MARQ ; D2 ; Instinct 3 AMOLED et Crossover AMOLED
 • VFC (RMSSD) en préparation et pendant chaque apnée, avec ligne de base sur 7 séances

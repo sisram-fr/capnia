@@ -28,6 +28,8 @@ class CapniaStateMachine {
     var summaryPage as Number = 0;
     //! false dans les tests : aucun Timer système, onTick()/onCue() appelés à la main.
     var autoTimers as Boolean = true;
+    //! Écran tactile : un tap pendant l'apnée enregistre une contraction (indice adapté).
+    var touch as Boolean = false;
 
     private var _model as CapniaModel;
     private var _engine as ProtocolEngine;
@@ -86,8 +88,9 @@ class CapniaStateMachine {
         if (_engine.segCount == 0) { return; }
         _haptics.soundOn = _engine.params[P_SOUND] == 1;
         _model.resetSession();
-        _session.start(proto);
-        _sensors.start(_model, usesPhysio(proto));
+        var physio = _engine.physio();
+        _session.start(proto, physio, _engine.params[P_CU_SPORT]);
+        _sensors.start(_model, physio);
         _model.rmssdBase = history.rmssdAvg();
         _spo2TailEnd = 0;
         if (_engine.usesSteps()) { _steps.start(_engine.params[P_STEP_SRC] == 0); }
@@ -196,7 +199,7 @@ class CapniaStateMachine {
         _model.segDist = (_model.distance - _segDistAnchor).toNumber();
 
         // --- Disjoncteur cardiaque (Module C) : fin immédiate de l'apnée
-        if ((flags & F_FRC) != 0 && isHold() && aux > 0 && _model.hr > aux) {
+        if ((flags & (F_FRC | F_HR_STOP)) != 0 && isHold() && aux > 0 && _model.hr > aux) {
             _model.lastAborted = true;
             _haptics.safety();
             nextSegment(now, true);
@@ -223,12 +226,22 @@ class CapniaStateMachine {
                 nextSegment(now, false);
                 return;
             }
-            // T-3, T-2, T-1 (pas en RECOVERY : le signal y est la vibration continue à T+15)
+            // Pas en RECOVERY : le signal y est la vibration continue à T+15.
             if (state != STATE_RECOVERY_BREATH) {
                 var remSec = (remMs + 999) / 1000;
-                if (remSec <= 3 && remSec != _lastCue) {
+                if (remSec != _lastCue) {
                     _lastCue = remSec;
-                    _haptics.countdown();
+                    if (preHold(i)) {
+                        // avant une apnée : T-30, T-20, T-10 (signaux distincts), puis T-5 ... T-1
+                        // (une alerte n'est jouée que si le segment dure plus longtemps qu'elle)
+                        if ((remSec == 30 || remSec == 20 || remSec == 10) && target > remSec) {
+                            _haptics.warn(remSec);
+                        } else if (remSec <= 5) {
+                            _haptics.countdown();
+                        }
+                    } else if (remSec <= 3) {
+                        _haptics.countdown();
+                    }
                 }
             }
         } else if (endType == END_STEPS) {
@@ -244,6 +257,11 @@ class CapniaStateMachine {
             if (rem <= limit) { nextSegment(now, false); }
         }
         // END_OPEN : fin par START uniquement
+    }
+
+    //! Segment de ventilation chronométré suivi d'une apnée.
+    private function preHold(i as Number) as Boolean {
+        return state == STATE_VENTILATION && i + 1 < _engine.segCount && _engine.segKind[i + 1] == KIND_HOLD;
     }
 
     // =================================================================== Transitions
@@ -333,15 +351,8 @@ class CapniaStateMachine {
     function onLap() as Boolean {
         if (!isActive() || paused) { return false; }
         var now = _clock.now();
-        if (state == STATE_RETENTION_EASY) {
-            // 1ère contraction : bascule en lutte, T_facile figé
-            _model.easyMs = now - holdStartTime;
-            _model.addContraction(_model.easyMs);
-            setState(STATE_RETENTION_STRUGGLE, now);
-            _haptics.validate();
-        } else if (state == STATE_RETENTION_STRUGGLE) {
-            _model.addContraction(now - holdStartTime);
-            _haptics.tick();
+        if (isHold()) {
+            contraction(now);
         } else if (state == STATE_VENTILATION && segIndex + 1 < _engine.segCount) {
             // passer la phase (ex : démarrer l'apnée). Jamais sur le dernier segment :
             // un LAP réflexe en course ne doit pas terminer la séance (=> START / Terminer).
@@ -351,6 +362,28 @@ class CapniaStateMachine {
         _dirty = true;
         if (isActive()) { refresh(now); }
         return true;
+    }
+
+    //! Tap écran : contraction pendant l'apnée, ignoré ailleurs (ne saute jamais de phase).
+    function onTap() as Void {
+        if (!isActive() || paused || !isHold()) { return; }
+        var now = _clock.now();
+        contraction(now);
+        _dirty = true;
+        refresh(now);
+    }
+
+    private function contraction(now as Number) as Void {
+        if (state == STATE_RETENTION_EASY) {
+            // 1ère contraction : bascule en lutte, T_facile figé
+            _model.easyMs = now - holdStartTime;
+            _model.addContraction(_model.easyMs);
+            setState(STATE_RETENTION_STRUGGLE, now);
+            _haptics.validate();
+        } else {
+            _model.addContraction(now - holdStartTime);
+            _haptics.tick();
+        }
     }
 
     //! START. Retourne true si l'UI doit ouvrir le menu pause.
@@ -500,7 +533,7 @@ class CapniaStateMachine {
         } else if (state == STATE_RECOVERY_BREATH) {
             m.strSub = m.lastAborted ? tx(T_HR_STOP_BREATHE) : tx(T_BREATHE);
         } else if (state == STATE_RETENTION_EASY) {
-            m.strSub = tx(T_LAP_HINT);
+            m.strSub = touch ? tx(T_TAP_HINT) : tx(T_LAP_HINT);
         } else if (state == STATE_VENTILATION && i + 1 < e.segCount && e.segKind[i + 1] == KIND_HOLD) {
             var nt = e.segTarget[i + 1];
             m.strSub = e.segEnd[i + 1] == END_TIME ? "> " + fmtTime(nt) : "> MAX";
@@ -510,9 +543,9 @@ class CapniaStateMachine {
 
         // Pied gauche : FC
         m.strLeft = m.hr > 0 ? m.hr.toString() : "--";     // icône cœur dessinée par la vue
-        m.strSpo2 = !usesPhysio(e.proto) ? "" : (m.spo2 > 0 ? m.spo2.toString() + "%" : "--%");
+        m.strSpo2 = !e.physio() ? "" : (m.spo2 > 0 ? m.spo2.toString() + "%" : "--%");
         m.leftAlert = aux > 0 && m.hr > 0
-            && (((flags & F_FRC) != 0 && m.hr > aux - 5) || ((flags & F_HR_ALERT) != 0 && m.hr > aux));
+            && (((flags & (F_FRC | F_HR_STOP)) != 0 && m.hr > aux - 5) || ((flags & F_HR_ALERT) != 0 && m.hr > aux));
 
         // Pied droit : ΔFC (statique) / cadence (S1) / allure (S2) / pas (FRC)
         m.rightIsDelta = false;

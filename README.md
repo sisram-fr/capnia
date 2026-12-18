@@ -58,6 +58,10 @@ dérivées de `logo.jpg`, icône store, hero, détourage des captures de `store/
 Les captures viennent du vrai rendu de l'app : build « démo » (`demo/DemoDriver.mc`,
 `monkeyc -f "monkey.jungle;demo.jungle" ...`) qui enchaîne les écrans avec une FC synthétique.
 Ce code est exclu du build de prod par annotation (`:demo` / `:nodemo`).
+Captures automatiques (simulateur ouvert, Windows) : compiler le build démo pour `fenix847mm`
+vers `bin/demo-f8.prg`, puis `python tools/store_shots.py [en fr it]` (pilote la langue et
+« Save Screen Capture » du simulateur) et `python tools/gen_assets.py`. Ne rien lancer d'autre
+dans le simulateur pendant les ~70 s par langue.
 
 ## Tests
 
@@ -66,15 +70,16 @@ pwsh tools/run_tests.ps1            # build --unit-test + exécution dans le sim
 pwsh tools/run_tests.ps1 -Device descentg1
 ```
 
-32 tests (`test/`, compilés uniquement via `test.jungle`, annotés `(:test)`, absents du build de prod) :
+45 tests (`test/`, compilés uniquement via `test.jungle`, annotés `(:test)`, absents du build de prod) :
 
 - **Unitaires** (`UnitTests.mc`) : `fmtTime`, séquences de tous les protocoles (CO2 dégressif + plancher,
-  O2 progressif, Max, FRC, S1/S2/S3, capacité max 40 segments), édition/chargement des paramètres
-  (valeurs invalides rejetées), ratio de lutte, contractions/min, intervalles inter-spasmes,
+  O2 progressif, Max, FRC, S1/S2/S3, Perso, capacité max 40 segments), édition/chargement des paramètres
+  (valeurs invalides rejetées, réglages et historique des versions antérieures repris), ratio de lutte, contractions/min, intervalles inter-spasmes,
   bradycardie, ring buffers, podomètre (170 ppm, période réfractaire, immobilité, repli cadence).
 - **Bout en bout** (`MachineTests.mc`) : séances complètes jouées sur une horloge simulée via le
   banc `Rig` (`Fakes.mc` : `FakeClock`, `FakeSensors`, `FakeHaptics`, `FakeSession`, `FakeSteps`).
-  Vérifie transitions d'état au ms près, séquence haptique (T-3/T-2/T-1, T-0, T+15 s), phases et laps
+  Vérifie transitions d'état au ms près, séquence haptique (préavis T-30/T-20/T-10 et T-5..T-1 avant l'apnée,
+  T-3..T-1 en fin d'apnée, T-0, T+15 s), contraction au tap écran, disjoncteur FC de la séance Perso, phases et laps
   FIT, analyse des contractions, accroche non sautable, LAP sans effet sur le dernier segment,
   disjoncteur FC (165 = pas d'arrêt, 166 = arrêt), pause/reprise sans dérive ni pas comptés,
   abandon, pré-apnée S2 à la foulée mesurée, alertes S1 limitées à 1 / 10 s, sauvegarde à l'arrêt.

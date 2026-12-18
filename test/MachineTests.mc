@@ -54,10 +54,14 @@ function testE2eCo2TableFullSession(logger as Test.Logger) as Boolean {
         T.eq(r.session.phases[i], phases[i], "phase FIT " + i.toString());
     }
 
-    // Haptique : 3 bips x 4 segments chronométrés (hors accroche), T-0 aux 2 apnées,
+    // Haptique : 5 bips avant chaque apnée (x2), 3 bips en fin d'apnée (x2), préavis
+    // T-30/T-20/T-10 (prépa 60 s) et T-20/T-10 (repos 30 s), T-0 aux 2 apnées,
     // reprise aux 2 accroches, vibration continue à T+15 s (x2), départ.
     var h = r.haptics;
-    T.eq(h.count("countdown"), 12, "T-3/T-2/T-1 sur chaque phase chronométrée");
+    T.eq(h.count("countdown"), 16, "T-5..T-1 avant apnée, T-3..T-1 en fin d'apnée");
+    T.eq(h.count("warn30"), 1, "préavis T-30 seulement si le repos dure plus de 30 s");
+    T.eq(h.count("warn20"), 2, "préavis T-20");
+    T.eq(h.count("warn10"), 2, "préavis T-10");
     T.eq(h.count("phaseEnd"), 2, "vibration longue au début de chaque apnée");
     T.eq(h.count("resume"), 2, "vibration longue en fin d'apnée");
     T.eq(h.count("safety"), 2, "vibration continue à T+15 s d'accroche");
@@ -65,19 +69,29 @@ function testE2eCo2TableFullSession(logger as Test.Logger) as Boolean {
     return true;
 }
 
-//! Les 3 impulsions tombent exactement à T-3, T-2, T-1.
+//! Avant l'apnée : préavis à T-30 / T-20 / T-10 puis bips de T-5 à T-1, à la seconde près.
 (:test)
 function testE2eCountdownTiming(logger as Test.Logger) as Boolean {
     var r = new Rig();
     r.machine.startProtocol(PROTO_CO2);   // prépa 120 s
-    r.advance(116750);
-    T.eq(r.haptics.count("countdown"), 0, "rien avant T-3");
-    r.advance(250);                       // 117 s = T-3
-    T.eq(r.haptics.count("countdown"), 1, "T-3");
+    r.advance(89750);
+    T.eq(r.haptics.count("warn30"), 0, "rien avant T-30");
+    r.advance(250);                       // 90 s = T-30
+    T.eq(r.haptics.count("warn30"), 1, "T-30");
+    r.advance(10000);
+    T.eq(r.haptics.count("warn20"), 1, "T-20");
+    r.advance(10000);
+    T.eq(r.haptics.count("warn10"), 1, "T-10");
+    r.advance(4750);
+    T.eq(r.haptics.count("countdown"), 0, "rien avant T-5");
+    r.advance(250);                       // 115 s = T-5
+    T.eq(r.haptics.count("countdown"), 1, "T-5");
+    r.advance(3000);
+    T.eq(r.haptics.count("countdown"), 4, "T-2");
     r.advance(1000);
-    T.eq(r.haptics.count("countdown"), 2, "T-2");
-    r.advance(1000);
-    T.eq(r.haptics.count("countdown"), 3, "T-1");
+    T.eq(r.haptics.count("countdown"), 5, "T-1");
+    T.eq(r.haptics.count("warn30") + r.haptics.count("warn20") + r.haptics.count("warn10"), 3,
+         "un seul préavis par palier");
     r.advance(750);
     T.eq(r.machine.state, STATE_VENTILATION, "pas encore T-0");
     r.advance(250);
@@ -478,5 +492,57 @@ function testE2eDiscardKeepsHistory(logger as Test.Logger) as Boolean {
     r.machine.finish(false);
     T.eq(r.history.count[PROTO_CO2], 0, "abandon non compté");
     T.eq(r.history.saves, 0, "rien persisté");
+    return true;
+}
+
+//! Tap écran : contraction pendant l'apnée, sans effet en ventilation (ne saute pas de phase).
+(:test)
+function testE2eTapContraction(logger as Test.Logger) as Boolean {
+    var r = new Rig();
+    var m = r.machine;
+    m.touch = true;
+    r.sensors.hr = 70;
+    m.startProtocol(PROTO_MAX);
+    m.onTap();
+    T.eq(m.state, STATE_VENTILATION, "tap ignoré en préparation");
+    m.onLap();
+    T.eq(m.state, STATE_RETENTION_EASY, "apnée");
+    T.eq(r.model.strSub, tx(T_TAP_HINT), "indice tactile");
+    r.advance(30000);
+    m.onTap();
+    T.eq(m.state, STATE_RETENTION_STRUGGLE, "1er tap : lutte");
+    T.eq(r.model.easyMs, 30000, "T_facile figé");
+    r.advance(5000);
+    m.onTap();
+    T.eq(r.model.contractions, 2, "2e contraction");
+    T.eq(m.isHold(), true, "l'apnée continue");
+    m.pause();
+    m.onTap();
+    T.eq(r.model.contractions, 2, "ignoré en pause");
+    return true;
+}
+
+//! Séance perso vélo : disjoncteur FC pendant l'apnée, sport transmis à la session.
+(:test)
+function testE2eCustomBikeHrStop(logger as Test.Logger) as Boolean {
+    var r = new Rig();
+    var m = r.machine;
+    r.engine.params[P_CU_SPORT] = CU_BIKE;
+    r.engine.params[P_CU_WARM] = 0;
+    r.engine.params[P_CU_REPS] = 2;
+    r.engine.params[P_CU_BREATH] = 60;
+    r.engine.params[P_CU_HOLD] = 30;
+    r.sensors.hr = 130;
+    m.startProtocol(PROTO_CUSTOM);
+    T.eq(r.session.proto, PROTO_CUSTOM, "protocole perso");
+    T.eq(r.session.physio, false, "pas de champs physio en vélo");
+    r.advance(60000);
+    T.eq(m.state, STATE_RETENTION_EASY, "apnée après 60 s de respiration");
+    T.eq(r.haptics.count("warn30") + r.haptics.count("warn20") + r.haptics.count("warn10"), 3,
+         "préavis avant l'apnée");
+    r.sensors.hr = 166;
+    r.advance(1000);
+    T.eq(m.state, STATE_RECOVERY_BREATH, "disjoncteur FC");
+    T.eq(r.model.blkAborted[0], 1, "bloc marqué interrompu");
     return true;
 }

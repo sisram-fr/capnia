@@ -59,12 +59,19 @@ class SessionManager {
         return _session != null;
     }
 
-    function start(proto as Number) as Void {
+    //! physio : champs SpO2 / VFC / respiration ; custSport : sport de la séance perso (CU_*).
+    function start(proto as Number, physio as Boolean, custSport as Number) as Void {
         if (_session != null || !(Toybox has :ActivityRecording)) { return; }
 
         var sport = Activity.SPORT_TRAINING;
         var sub = Activity.SUB_SPORT_BREATHING;
-        if (proto == PROTO_FRC) {
+        if (proto == PROTO_CUSTOM) {
+            if (custSport == CU_BIKE) { sport = Activity.SPORT_CYCLING; sub = Activity.SUB_SPORT_INDOOR_CYCLING; }
+            else if (custSport == CU_MACHINE) { sub = Activity.SUB_SPORT_CARDIO_TRAINING; }
+            else if (custSport == CU_ROWER) { sport = Activity.SPORT_ROWING; sub = Activity.SUB_SPORT_INDOOR_ROWING; }
+            else if (custSport == CU_RUN) { sport = Activity.SPORT_RUNNING; sub = Activity.SUB_SPORT_GENERIC; }
+            else if (custSport == CU_WALK) { sport = Activity.SPORT_WALKING; sub = Activity.SUB_SPORT_GENERIC; }
+        } else if (proto == PROTO_FRC) {
             sport = Activity.SPORT_WALKING;
             sub = Activity.SUB_SPORT_GENERIC;
         } else if (proto == PROTO_RUN1 || proto == PROTO_RUN2 || proto == PROTO_RUN3) {
@@ -90,7 +97,7 @@ class SessionManager {
             {:mesgType => FitContributor.MESG_TYPE_LAP, :units => "%"});
         _fSteps = s.createField("dynamic_steps", FIELD_STEPS, FitContributor.DATA_TYPE_UINT16,
             {:mesgType => FitContributor.MESG_TYPE_LAP, :units => "steps"});
-        if (usesPhysio(proto)) {
+        if (physio) {
             _fSpo2 = s.createField("spo2", FIELD_SPO2, FitContributor.DATA_TYPE_UINT8,
                 {:mesgType => FitContributor.MESG_TYPE_RECORD, :units => "%"});
             _fSpo2Min = s.createField("spo2_min", FIELD_SPO2_MIN, FitContributor.DATA_TYPE_UINT8,
@@ -178,11 +185,4 @@ class SessionManager {
         _fSpo2 = null; _fSpo2Min = null;
         _fRmssdPrep = null; _fRmssdHold = null; _fResp = null; _fRespPrep = null;
     }
-}
-
-//! Mesures physio (SpO2, VFC, respiration) : uniquement en apnée statique (CO2 / O2 / Max).
-//! En marche ou en course le mouvement rend la mesure optique inexploitable, l'oxymètre
-//! coûte de la batterie et le listener capteur est déjà pris par le podomètre.
-function usesPhysio(proto as Number) as Boolean {
-    return proto == PROTO_CO2 || proto == PROTO_O2 || proto == PROTO_MAX;
 }

@@ -1,7 +1,7 @@
 import Toybox.Application;
 import Toybox.Lang;
 
-const PROTO_COUNT = 7;
+const PROTO_COUNT = 8;
 const HRV_HIST = 7;          // RMSSD de préparation des 7 dernières séances (ligne de base)
 const HIST_KEY = "hist";     // [count x PROTO_COUNT, bestSec x PROTO_COUNT]
 const HRV_KEY = "hrv";       // RMSSD (ms), du plus ancien au plus récent
@@ -23,10 +23,13 @@ class History {
 
     function load() as Void {
         var h = Application.Storage.getValue(HIST_KEY);
-        if (h instanceof Array && h.size() == 2 * PROTO_COUNT) {
-            for (var i = 0; i < PROTO_COUNT; i++) {
-                var c = h[i];
-                var b = h[PROTO_COUNT + i];
+        // n protocoles stockés (n < PROTO_COUNT : version antérieure, nouveaux protocoles à 0)
+        var n = (h instanceof Array && h.size() % 2 == 0) ? h.size() / 2 : 0;
+        if (n > PROTO_COUNT) { n = 0; }
+        if (n > 0) {
+            for (var i = 0; i < n; i++) {
+                var c = (h as Array)[i];
+                var b = (h as Array)[n + i];
                 if (c instanceof Number && c >= 0) { count[i] = c; }
                 if (b instanceof Number && b >= 0) { best[i] = b; }
             }

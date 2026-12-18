@@ -77,6 +77,8 @@ class DemoDriver {
                 menu.addItem(new WatchUi.MenuItem(_engine.PROTO_NAME[p], _engine.PROTO_DESC[p], p, null));
             }
             menu.addItem(new WatchUi.MenuItem(tx(T_RUNNING), tx(T_RUNNING_SUB), :running, null));
+            menu.addItem(new WatchUi.MenuItem(_engine.PROTO_NAME[PROTO_CUSTOM], _engine.PROTO_DESC[PROTO_CUSTOM],
+                                              PROTO_CUSTOM, null));
             WatchUi.pushView(menu, new WatchUi.Menu2InputDelegate(), WatchUi.SLIDE_IMMEDIATE);
         } else if (t == 9) {
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
@@ -95,6 +97,7 @@ class DemoDriver {
             _m.finish(true);
         } else if (t == 46) {
             _m.summaryScroll(1);
+            if (_model.hasPhysio()) { _m.summaryScroll(1); }   // page bloc 1 (après PHYSIO)
         } else if (t == 52) {
             _m.backToIdle();
             _m.startProtocol(PROTO_FRC);

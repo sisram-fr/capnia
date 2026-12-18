@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="1e7f4f44913442939f4e33fc08ab5038" type="watch-app" name="@Strings.AppName" entry="CapniaApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.3.0" version="1.1.0">
+    <iq:application id="1e7f4f44913442939f4e33fc08ab5038" type="watch-app" name="@Strings.AppName" entry="CapniaApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.3.0" version="1.2.0">
         <iq:products>
             <iq:product id="d2airx10"/>
             <iq:product id="d2mach1"/>
