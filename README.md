@@ -168,3 +168,10 @@ callback accéléromètre sont alloués par le firmware, pas par l'app.
    fēnix 5 Plus, la ligne disparaît simplement) : vérifier qu'elle se met à jour pendant la séance.
 8. **RAM** : G1 mesuré à 69 Ko sur 92 en apnée (build démo, v1.1.0 ; 55 Ko en 1.0). À re-vérifier
    au pic (récap + menu Historique) sur montre réelle.
+
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE). Copyright 2026 sqidram.
+
+Garmin, Connect IQ, Descent, fēnix, epix, Forerunner and the other watch names are trademarks of Garmin Ltd. or its subsidiaries. This project is independent and is not affiliated with or endorsed by Garmin.
