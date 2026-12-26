@@ -26,3 +26,8 @@ The Python scripts in `tools/` generate the icons, screenshots and Store images.
 
 The text of the Store images is drawn with Segoe UI and Arial (Microsoft Windows fonts), installed on the computer that runs the
 scripts. The font files themselves are not part of this repository.
+
+## Images
+
+The logo (`logo.jpg`), the launcher icons (`icons/`, made from the logo by `tools/gen_assets.py`) and the Store images were made for this project and include no third-party artwork.
+They are not covered by the Apache License: see *Names and logos* in [`NOTICE.md`](NOTICE.md).
